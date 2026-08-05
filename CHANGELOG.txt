@@ -3,6 +3,26 @@
 # Format: version, date (YYYY-MM-DD), agent, summary, files, verify, nexus?
 
 ================================================================================
+================================================================================
+## [3.2.0] - 2026-08-05 - MO2, share package UX, face clarity, Nexus rewrite
+Agent: Grok
+Parent: Follower Forge 3.1.1
+
+Added:
+  - Mod Organizer 2 instance discovery (ModOrganizer.ini, selected profile, modlist priority).
+    Env: FFORGE_MO2_INSTANCE / SKYRIM_MO2_INSTANCE / --mo2-instance. Vortex still preferred when present.
+  - Private hardlink plugin view under LocalAppData\FollowerForge\mo2-view for Mutagen (no writes to game/MO2).
+  - MO2 loose + BSA asset indexing from enabled mods.
+  - SHARE-CHECKLIST.txt on every successful build; RSVexclude.ini when own-hub / author texture prefix applies.
+  - Author prefix normalisation helper (1-8 alnum, starts with letter).
+  - Stronger face quality notes: missing jslot/export vs NO SCULPT (slider-only) vs no tint; optional SavePCFace noted.
+  - Wizard status shows manager label (Vortex / Mod Organizer 2).
+  - Nexus page rewrite (character-first, voices/dialogue/creatures moat, honest SMP/MO2).
+
+Verify: 283 tests pass (278 prior + 5 new MO2/share tests).
+Runtime: MO2 live catalogue against a large personal instance is user-side; unit tests cover resolve + package docs.
+Nexus: YES (docs ready)
+================================================================================
 ## [3.1.1] - 2026-08-05 - say so when a preset's shape cannot become a follower
 Agent: Claude
 Parent: Follower Forge 3.1.0
