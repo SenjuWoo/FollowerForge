@@ -1,12 +1,24 @@
-# CHANGELOG — Follower Forge
+# CHANGELOG — FollowerForge
 # One living file. Do not delete old entries.
 # Format: version, date (YYYY-MM-DD), agent, summary, files, verify, nexus?
 
 ================================================================================
 ================================================================================
+## [3.2.2] - 2026-08-05 - brand: FollowerForge (pair with FaceForge)
+Agent: Grok
+Parent: FollowerForge 3.2.1
+
+Changed:
+  - Product display name, EXE, UI title, and ship docs unified to **FollowerForge** (no space).
+  - Matches GitHub repo ShugokiFable/FollowerForge and FaceForge compound branding.
+  - Publish stage folder and FollowerForge.exe (was "Follower Forge.exe").
+  - Nexus / README / generated package docs use FollowerForge.
+
+Verify: tests + publish package after rename.
+Nexus: YES
 ## [3.2.1] - 2026-08-05 - hotfix: do not hang on houseCARL Vortex shim
 Agent: Grok
-Parent: Follower Forge 3.2.0
+Parent: FollowerForge 3.2.0
 
 Fixed:
   - SKYRIM_MO2_INSTANCE no longer forces MO2 ahead of Vortex (houseCARL sets this to a shim).
@@ -18,7 +30,7 @@ Verify: 285 tests pass; `fforge env` reports Vortex while SKYRIM_MO2_INSTANCE po
 ================================================================================
 ## [3.2.0] - 2026-08-05 - MO2, share package UX, face clarity, Nexus rewrite
 Agent: Grok
-Parent: Follower Forge 3.1.1
+Parent: FollowerForge 3.1.1
 
 Added:
   - Mod Organizer 2 instance discovery (ModOrganizer.ini, selected profile, modlist priority).
@@ -37,7 +49,7 @@ Nexus: YES (docs ready)
 ================================================================================
 ## [3.1.1] - 2026-08-05 - say so when a preset's shape cannot become a follower
 Agent: Claude
-Parent: Follower Forge 3.1.0
+Parent: FollowerForge 3.1.0
 
 Runtime basis:
   - User report: a FaceForge-generated preset looked right on their own character but the
@@ -55,7 +67,7 @@ Investigation (all measured on the user's own install, nothing inferred):
     author-made follower's.
   - NPC QNAM matches the tint's median colour, which is exactly what real follower mods do:
     sampled 24 installed NPCs and QNAM equals the tint median on all of them.
-  So nothing Follower Forge writes is wrong.
+  So nothing FollowerForge writes is wrong.
 
 Root cause, upstream:
   - The preset carries 99 RaceMenu slider values (CME_/EFM_/SPG_) and ZERO sculpt deltas. The
@@ -90,7 +102,7 @@ Nexus: NO (local tool)
 ================================================================================
 ## [3.1.0] - 2026-08-05 - lore items build, the preset's complexion ships, and the lists finally read
 Agent: Claude
-Parent: Follower Forge 3.0.0
+Parent: FollowerForge 3.0.0
 Note: 3.0.1 was prepared and never released; its fixes are folded in here.
 
 Runtime basis:
@@ -173,7 +185,7 @@ Nexus: NO (local tool)
 ================================================================================
 ## [3.0.0] - 2026-07-29 - the follower suite
 Agent: Claude
-Parent: Follower Forge 2.1.3
+Parent: FollowerForge 2.1.3
 
 Everything below this entry shipped during 2.1.3's development and is released as 3.0.0.
 Headline: custom voiced dialogue, contextual reactions, vampires, werewolf and mod
@@ -311,7 +323,7 @@ CUSTOM DIALOGUE, END TO END. Records, audio, and the step-3 UI are now wired tog
 
   DELIBERATE DEPARTURE from how shipped follower mods do it: Laci gates dialogue on
   GetIsVoiceType, which is safe only because she ships a bespoke voice type nobody else has.
-  Follower Forge offers STOCK voices, so that same condition would put the user's custom lines
+  FollowerForge offers STOCK voices, so that same condition would put the user's custom lines
   in the mouth of every Nord woman in Skyrim. We gate on GetIsID against the generated NPC,
   which is exact whichever voice was picked. Pinned by test.
 
@@ -729,7 +741,7 @@ EVOLUTION — EXPERIMENTAL, OPT-IN, OFF BY DEFAULT (Domain/Evolution.cs, Evoluti
   State lives in two globals so dialogue conditions and the console can read it, and so a
   one-line patch plugin can retune it exactly like Melana's "evolve faster/slower" add-ons.
 
-  SAFETY, because this is the ONLY script Follower Forge writes:
+  SAFETY, because this is the ONLY script FollowerForge writes:
     - Off unless explicitly ticked. Default output stays 100% scriptless — verified: with the
       option off the package has no Scripts/ folder and no warning at all.
     - Phases are applied from the RECORD's base values, never added to current ones, so running
@@ -817,7 +829,7 @@ Verify: build 0 warnings / 0 errors; tests 109 -> 162; wizard launches; rebuilt 
 ================================================================================
 ## [2.1.3] - 2026-07-28 (Readable custom skill values)
 Agent: Codex
-Parent: Follower Forge 2.1.2
+Parent: FollowerForge 2.1.2
 UI repair:
   - All 18 custom skill editors now reserve 150 pixels for the numeric value and spinner buttons.
   - The previous 82-pixel column was almost entirely consumed by Avalonia's two spinner buttons,
@@ -832,7 +844,7 @@ Nexus: NO (local tool)
 ================================================================================
 ## [2.1.2] - 2026-07-28 (Optional full skill and primary-stat customization)
 Agent: Codex
-Parent: Follower Forge 2.1.1
+Parent: FollowerForge 2.1.1
 Runtime basis:
   - The user confirmed that 2.1.1 works wonderfully in Skyrim.
   - 2.1.1 remains unchanged as the known-good rollback point.
@@ -858,7 +870,7 @@ Nexus: NO (local tool)
 ================================================================================
 ## [2.1.1] - 2026-07-28 (Runtime-correct placement, equipment, FaceGen, masters, and cache recovery)
 Agent: Codex
-Parent: Follower Forge 2.1.0
+Parent: FollowerForge 2.1.0
 Confirmed repairs:
   - SQLite cache failures are now self-recovering: broken DB/WAL/SHM files are quarantined
     and the disposable catalogue is rebuilt once.
@@ -891,7 +903,7 @@ Nexus: NO (local tool)
 ================================================================================
 ## [2.1.0] - 2026-07-26 (Equipment-first follower construction + crash hardening)
 Agent: Codex
-Parent: Follower Forge 2.0.0
+Parent: FollowerForge 2.0.0
 Intent:
   - Replace the primary OTFT picker with actual ARMO equipment selection grouped by
     resolved biped slots (helmet, torso, gauntlets, boots, shield, accessories, and more).
@@ -953,7 +965,7 @@ Verify:
     masters = Skyrim.esm only.
   - Independent check with Skyrim Forge `plugin-info`: form_version 44, header_version 1.71,
     is_light_flag true, record_flags 512, masters [Skyrim.esm]. Agrees with the built-in gate.
-  - Avalonia wizard boot-verified (runs, window titled "Follower Forge", zero stderr).
+  - Avalonia wizard boot-verified (runs, window titled "FollowerForge", zero stderr).
 Field fixes (same day, from first real user run — 2.0.0 was never packaged/released):
   - STALE CATALOGUE: the wizard only built the catalogue when missing, so a week-old index
     reported installed mods as absent. It now rebuilds whenever Vortex has deployed since
@@ -989,7 +1001,7 @@ Presentation + shareability pass (second field report):
     ones ("they become requirements"). Verified via new `fforge races`: 977 records -> 190 usable,
     vanilla first.
   - APP IDENTITY: tools/New-AppIcon.ps1 draws a multi-size .ico (256/128/64/48/32/16) in the
-    app palette; wired via ApplicationIcon + Window Icon. Output renamed "Follower Forge.exe"
+    app palette; wired via ApplicationIcon + Window Icon. Output renamed "FollowerForge.exe"
     (WinExe, no console window) with Product/Description/Version metadata.
   - SHARING: Publish-FollowerForge.ps1 produces a self-contained single-file win-x64 build
     (no .NET needed by the recipient), strips ~100MB of Skia/HarfBuzz native .pdb symbols,
@@ -1019,7 +1031,7 @@ Asset hubs (free-hub default + build-your-own):
     BSA-packed assets are never unpacked — that is the source author's call.
   - PERMISSIONS GATE: OwnHub refuses (build fails, nothing copied) without a written
     RedistributionPermission, checked ONCE up front. Every build writes PERMISSIONS.md listing
-    each copied file by source mod and stating plainly that Follower Forge did not and cannot
+    each copied file by source mod and stating plainly that FollowerForge did not and cannot
     verify permission, and that credit is not permission. The app never sets the declaration
     itself — in the wizard it comes from the user ticking the box.
   - CLI `hubs` (what's installed and what it really covers) and `races`; source-assets.json now
