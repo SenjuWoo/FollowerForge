@@ -4,6 +4,18 @@
 
 ================================================================================
 ================================================================================
+## [3.2.1] - 2026-08-05 - hotfix: do not hang on houseCARL Vortex shim
+Agent: Grok
+Parent: Follower Forge 3.2.0
+
+Fixed:
+  - SKYRIM_MO2_INSTANCE no longer forces MO2 ahead of Vortex (houseCARL sets this to a shim).
+  - houseCARL-Shim instances are skipped unless FFORGE_ALLOW_HOUSECARL_SHIM=1.
+  - Catalogue freshness also checks manager kind so a half-built MO2 index is discarded.
+
+Verify: 285 tests pass; `fforge env` reports Vortex while SKYRIM_MO2_INSTANCE points at houseCARL-Shim.
+================================================================================
+================================================================================
 ## [3.2.0] - 2026-08-05 - MO2, share package UX, face clarity, Nexus rewrite
 Agent: Grok
 Parent: Follower Forge 3.1.1
