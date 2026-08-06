@@ -1,4 +1,4 @@
-# FollowerForge 3.2.3 — Windows tool (not a Skyrim mod)
+# FollowerForge 3.2.3 â€” Windows tool (not a Skyrim mod)
 
 **This is a Windows application.** It is **not** a Skyrim plugin you install as content.
 **Do not** install FollowerForge itself into Skyrim `Data`, Vortex, or MO2 as a game mod.
@@ -7,7 +7,7 @@ FollowerForge is an **out-of-game follower builder**. It reads your Vortex or Mo
 setup **read-only**, then **writes a new** installable follower mod (ESPFE + folder/zip)
 that *you* install like any normal mod afterward.
 
-For photo → RaceMenu preset first, use **FaceForge**, bake the head in RaceMenu, then come here.
+For photo â†’ RaceMenu preset first, use **FaceForge**, bake the head in RaceMenu, then come here.
 
 ---
 
@@ -15,7 +15,7 @@ For photo → RaceMenu preset first, use **FaceForge**, bake the head in RaceMen
 
 | File | What it is |
 |------|------------|
-| `FollowerForge.exe` | The main tool — double-click to run |
+| `FollowerForge.exe` | The main tool â€” double-click to run |
 | `cli\FollowerForge.Cli.exe` | Optional command-line helper |
 | `README.md` | This file |
 | `CHANGELOG.txt` | Version history |
@@ -37,7 +37,7 @@ Self-contained build (no separate .NET install). **Windows 10/11**.
 
 1. Run `FollowerForge.exe`.
 2. It auto-detects **Vortex** if available, otherwise **Mod Organizer 2**.
-3. If you have **both** and want the other manager: click **Use Mod Organizer 2 instead** / **Use Vortex instead** in the left sidebar. The choice is remembered.
+3. If you have **both**, click **Use Mod Organizer 2 instead** / **Use Vortex instead** in the left sidebar **as soon as the app opens** (before indexing finishes). The choice is remembered. Do not wait for a Vortex scan to complete if you only use MO2.
 4. Walk the wizard: identity, face/RaceMenu Export Head, voice, combat, gear, spells/perks, spawn place.
 5. Press **Build follower**.
 6. Install the **generated** mod package in Vortex or MO2, enable the new plugin, deploy/launch Skyrim.
@@ -47,7 +47,7 @@ Self-contained build (no separate .NET install). **Windows 10/11**.
 RaceMenu **Export Head** (NIF/DDS) is required for a custom face. A slider-only / "NO SCULPT"
 preset alone often will not match in-game. Empty or corrupt head meshes are rejected at import.
 
-Missing a SavePCFace `.npc` file is **normal** for Export Head — that is optional.
+Missing a SavePCFace `.npc` file is **normal** for Export Head â€” that is optional.
 
 ### Advanced (CLI / env)
 
@@ -74,7 +74,7 @@ Do **not** point FollowerForge at a houseCARL shim instance.
 - xVASynth (custom spoken lines)
 - RDO / dialogue overhauls (marriage coverage honesty)
 - High Poly Head, FSMP (only if your assets need them)
-- [FaceForge](https://github.com/ShugokiFable/FaceForge) — photo → RaceMenu preset before bake
+- [FaceForge](https://github.com/ShugokiFable/FaceForge) â€” photo â†’ RaceMenu preset before bake
 
 ---
 
@@ -93,7 +93,7 @@ grant redistribution rights for third-party meshes/textures.
 
 ## Pair tool
 
-**FaceForge** (face preset) → RaceMenu Export Head → **FollowerForge** (NPC plugin).
+**FaceForge** (face preset) â†’ RaceMenu Export Head â†’ **FollowerForge** (NPC plugin).
 
 GitHub: https://github.com/ShugokiFable/FollowerForge  
 Release: https://github.com/ShugokiFable/FollowerForge/releases/tag/v3.2.3

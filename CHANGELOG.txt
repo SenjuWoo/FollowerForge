@@ -1,6 +1,20 @@
 # CHANGELOG — FollowerForge
 
 ================================================================================
+## [3.2.4] - 2026-08-06 - MO2 switch during load; Export Head not false NO SCULPT
+Agent: Grok
+Parent: FollowerForge 3.2.3
+
+Fixed:
+  - Manager switch button is visible from first paint and works during Vortex/MO2 indexing
+    (cancel + reload; serialised catalogue build so a cancelled Vortex scan cannot stomp MO2).
+  - Startup status tells MO2 users to click the button instead of waiting on Vortex.
+  - NO SCULPT / slider-only warning only when jslot is slider-heavy AND HeadShapeCount <= 0.
+    RaceMenu Export Head bakes geometry into the NIF; empty jslot sculpt.data (FaceForge-style)
+    is normal and no longer mislabels a good export (e.g. Xija).
+
+Verify: unit tests + publish.
+Nexus: YES
 ## [3.2.3] - 2026-08-05 - face noise, black-face probe, GUI MO2, overwrite path
 Agent: Grok
 Parent: FollowerForge 3.2.2
