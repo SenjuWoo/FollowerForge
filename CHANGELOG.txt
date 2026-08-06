@@ -1,9 +1,22 @@
 # CHANGELOG — FollowerForge
-# One living file. Do not delete old entries.
-# Format: version, date (YYYY-MM-DD), agent, summary, files, verify, nexus?
 
 ================================================================================
-================================================================================
+## [3.2.3] - 2026-08-05 - face noise, black-face probe, GUI MO2, overwrite path
+Agent: Grok
+Parent: FollowerForge 3.2.2
+
+Fixed:
+  - SavePCFace / missing .npc no longer listed as a quality note on every healthy Export Head.
+  - HeadShapeCount is probed at CharGen discovery (NifHeadFile); empty/corrupt heads block import.
+  - GUI: sidebar button switches Vortex ↔ Mod Organizer 2 (saved under LocalAppData\FollowerForge\prefer-mo2).
+  - MO2 Settings/overwrite_directory is stored on EnvironmentSnapshot and used by Mo2PathResolver
+    (RaceMenu exports in a non-default Overwrite are found again).
+  - CharGen under MO2 enumerates mod roots highest-first, then game Data (comment + order fixed).
+  - Write guard also protects external MO2 profiles_directory and custom overwrite path.
+  - User-facing CLI hints say FollowerForge.Cli.exe (not bare 'fforge').
+
+Verify: unit tests + publish.
+Nexus: YES
 ## [3.2.2] - 2026-08-05 - brand: FollowerForge (pair with FaceForge)
 Agent: Grok
 Parent: FollowerForge 3.2.1
