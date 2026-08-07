@@ -1,6 +1,36 @@
 ﻿# CHANGELOG — FollowerForge
 
 ================================================================================
+## [3.2.6] - 2026-08-07 - fix a broken faction on every follower ever built
+Agent: Claude
+Parent: FollowerForge 3.2.5
+
+Fixed:
+  - PlayerFaction was 0x0000DB. The real FormID is 0x000DB1 - a transposition that has been in
+    VanillaForms since the faction code was written. Every follower FollowerForge has ever built
+    carries a link to a record that does not exist, and none of them are actually in PlayerFaction.
+    Found by sweeping a freshly built plugin with houseCARL's load-order integrity check, not by
+    reading the code: the value looks plausible and compiles fine.
+
+Evidence:
+  - Intent confirmed correct: Lydia (HousecarlWhiterun 0A2C8E:Skyrim.esm) has 000DB1 as
+    Factions[0], so vanilla followers do carry PlayerFaction. The design was right, the digits
+    were not.
+  - houseCARL check_errors on a built plugin, before: 1 dangling ref
+    (000800:FF_VeraForge.esp -> 0000DB:Skyrim.esm). After: 0 dangling, 0 missing masters.
+  - All 27 other hardcoded vanilla FormIDs were read back out of the installed Skyrim.esm and
+    matched to their EditorIDs. Only PlayerFaction was wrong.
+
+Added:
+  - src/Tests/VanillaFormIdTests.cs pins the verified ids so a typo cannot slip back in.
+
+Known, not fixed (cosmetic):
+  - A hand-written profile JSON can set Protected and Essential together; the compiler writes both
+    flags and the engine just lets Essential win. The wizard cannot produce it (one dropdown).
+
+Verify: 325 tests pass. Published zip boot-checked; rebuilt follower sweeps clean.
+Nexus: YES - worth shipping over 3.2.5.
+================================================================================
 ## [3.2.5] - 2026-08-06 - choose her body; find the game and MO2 off drive C:
 Agent: Claude
 Parent: FollowerForge 3.2.4
