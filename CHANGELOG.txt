@@ -1,6 +1,30 @@
 ﻿# CHANGELOG — FollowerForge
 
 ================================================================================
+## [3.2.7] - 2026-08-09 - planned: reliable MO2 instance and profile setup
+Agent: Codex
+Parent: FollowerForge 3.2.6
+
+Reported:
+  - MO2 users can still fail to index in 3.2.6 and asked for a user-overridable MO2 path plus profile selector.
+
+Confirmed in 3.2.6 source:
+  - CLI/environment callers can force an MO2 instance, but the GUI only offers a manager toggle.
+  - The GUI cannot browse to ModOrganizer.ini or select an MO2 profile.
+  - A missing selected_profile silently falls back to the first directory under profiles.
+  - MO2 `%BASE_DIR%` paths are not expanded before mods/profiles/overwrite paths are canonicalized.
+
+Planned fix:
+  - Add a read-only MO2 Setup dialog with ModOrganizer.ini browse, validated profile dropdown,
+    saved manual selection, Save and Re-index, and Return to automatic detection.
+  - Resolve `%BASE_DIR%`, environment variables, absolute paths, and relative paths deterministically.
+  - In manual mode, fail clearly on a stale instance/profile instead of silently indexing another profile.
+  - Preserve Vortex behavior and existing CLI/environment override compatibility.
+
+Validation: pending implementation; design specification added.
+Runtime: untested.
+Nexus: pending.
+================================================================================
 ## [3.2.6] - 2026-08-07 - fix a broken faction on every follower ever built
 Agent: Claude
 Parent: FollowerForge 3.2.5
