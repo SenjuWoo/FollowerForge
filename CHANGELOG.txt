@@ -1,6 +1,53 @@
 ﻿# CHANGELOG — FollowerForge
 
 ================================================================================
+## [3.3.0] - 2026-08-11 - arrows, stack counts, and honest names
+Agent: Claude
+Parent: FollowerForge 3.2.9
+
+Reported by users on 3.2.9:
+  1. "Can't add arrows for bows/crossbows"      - correct, and the cause was total.
+  2. "Can't change quantity of items"           - correct.
+  3. "Can't show non-English letters"           - HALF correct; see below.
+  4. "Body/face color mismatch in 3.2.9"        - NOT caused by 3.2.9; see below.
+
+Added:
+  - Ammo. IndexedRecordType had no Ammo member at all, so AMMO records were never indexed and
+    arrows could not be picked, validated or written. Now indexed, with an "Arrows & bolts" tab
+    in step 5 and a stack-count spinner (default 100).
+    Ammo goes in INVENTORY ONLY, deliberately: checked against Faendal (013480:Skyrim.esm), the
+    game's own archer follower, who carries Steel Arrow (01397F) in Items with a clothes-only
+    outfit. A query for vanilla outfits referencing that arrow returns zero, so an earlier
+    attempt to also write ammo into the generated outfit was removed rather than shipped.
+  - Item stack counts. RecordRef gained an optional Count (default 1), so older profile JSON
+    still loads unchanged. The compiler used a hardcoded Count = 1. Belongings get their own
+    count spinner; 0 or negative clamps to 1 rather than writing an empty stack.
+  - Catalogue index_version. A catalogue built by an earlier version is now treated as stale, so
+    existing users get the Ammo records automatically instead of opening an empty arrows list.
+
+Fixed:
+  - `fforge index` no longer dies on a damaged cache. It quarantined and rebuilt in the wizard
+    but threw SqliteException in the CLI, so the one command that repairs the catalogue was the
+    one command a corrupt catalogue could brick. Hit for real during this session's testing.
+  - Non-English names now say what will happen instead of silently mangling. Measured: "Ëlïna Ökÿ"
+    already writes correctly (cb 6c ef 6e 61 20 d6 6b ff - valid Windows-1252), but "Ζωή Аня"
+    becomes literal '?' bytes (3f 3f 3f). A plugin stores one single-byte codepage, so Cyrillic,
+    Greek and CJK cannot survive; writing cp1251 instead would just move the breakage onto
+    everyone whose game is not Russian. New NAME_CHARACTERS_LOST warning names the exact
+    characters that will be lost. Deliberately NOT adding per-language encoding support.
+
+Not a 3.2.9 regression - body/face colour:
+  Diffed 3.2.7 -> 3.2.9 across the whole source tree. The only compiler changes are cell
+  placement, worldspace and FormVersion 44. Nothing in the face, tint, QNAM/TextureLighting,
+  HeadTexture or skin path was touched. This is the pre-existing tone/seam behaviour: a preset
+  whose SkinTone is non-neutral tints the head while the body keeps whatever skin the player has
+  installed. Diagnosing it needs the reporter's preset and screenshot.
+
+Verify: 367 tests pass. Built with the published CLI and read back with houseCARL:
+  Steel Arrow Count = 100, stacked potion Count = 5, no ammo in the outfit,
+  check_errors 0 dangling refs / 0 missing masters.
+Nexus: YES
+================================================================================
 ## [3.2.9] - 2026-08-10 - race name false-positives, manual placement, cell FormVersion
 Agent: Grok
 Parent: FollowerForge 3.2.8
