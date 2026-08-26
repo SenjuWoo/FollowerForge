@@ -1,63 +1,51 @@
-FollowerForge 3.7.0 — she can turn into a dragon now, and the outfit bug is dead
+[size=4]3.7.0[/size]
 
-[size=4]Creature forms in combat transformation[/size]
+[b]Your follower can turn into a creature now.[/b] Dragons, wolves, trolls, spriggans, whatever
+your mods provide. Combat transformation had been quietly hiding every creature race, which
+left it offering only the same people-races she could already be. On a big load order that is
+191 races before and 944 after.
 
-"Custom race / spell" quietly refused to show you a single creature race. Every dragon, wolf,
-troll, spriggan and beast form your mods provide was filtered out, which left the feature
-offering the same people-races your follower could already be.
+[b]Choosing an outfit and armour no longer breaks the build.[/b] If you gave her a legacy outfit
+and also picked armour pieces, the build stopped with "Must be fixed" and one error per piece.
+That combination was always meant to work: the outfit decides what she starts in, and the
+pieces sit in her inventory so you can trade them to her. It now says that instead of failing.
 
-The filter was right in the wrong place. Creature races are hidden from the [b]identity[/b]
-picker because they carry no head data, so no face can be built for one. That is a rule about
-the race she IS. It says nothing about the race she TURNS INTO — her face belongs to her base
-race, and the transformation only swaps races once a fight has started. Vanilla werewolf, which
-this feature already offered, is a creature race itself.
+[b]The build tells you when a RaceMenu preset's body shape won't come across.[/b] A plugin can
+store a face, not a body. If your preset carries body sliders you get a warning pointing you at
+BodySlide or OBody, where that shape actually belongs. Overlays - tattoos, warpaint, scars -
+don't transfer either, and it says so.
 
-On a 2,920-plugin load order that is 191 races before and 944 after. Creature rows now show
-their FormID and EditorID too, because five installed mods can each ship something called
-"BabyDragonRace" and you need to know which one you are picking.
-
-[size=4]"Must be fixed" when you chose an outfit and armour[/size]
-
-Reported by a user: they put clothing in the follower's inventory, gave her a legacy outfit,
-and the build stopped with errors and no way back — because 3.6.0 had no way to unselect
-anything either. 3.6.1 fixed the unselecting. This fixes the error itself.
-
-Armour plus a legacy outfit was a guaranteed hard failure, one error per piece. The combination
-has always been supported: the outfit decides what she starts in, and the pieces stay in her
-inventory so you can trade them to her. Only the checker disagreed — it looked for your
-Skyrim.esm outfit inside the plugin FollowerForge had just written, did not find it, and called
-every piece missing.
-
-It now says so instead, once, naming the outfit: she starts in that, the pieces are in her pack,
-clear the outfit if you want her wearing your own picks.
-
-[size=4]The body shape that never came across[/size]
-
-A RaceMenu preset can carry a whole body in its bodyMorphs block — OBody and BodySlide write
-their sliders there. A plugin has nowhere to store that: an NPC record holds head data, not a
-body. So it has always been dropped, silently.
-
-The build now counts the sliders you actually shaped and tells you, and points at BodySlide or
-OBody as the place that shape belongs. It names RaceMenu overlays in the same breath — tattoos,
-warpaint and scars applied as overlay layers do not transfer either.
-
-[size=4]Also[/size]
-
+Smaller things:
 [list]
-[*]LEGACY_OUTFIT_WITH_EQUIPMENT is gone. It said the engine "may choose" the outfit over your
-gear. It does choose it — there was never any doubt, and two warnings for one situation is noise.
-[*]FollowerForge.Cli.exe races --creatures lists what the transformation picker offers.
+[*]Creature races show their FormID and EditorID, because several mods ship a race called
+"BabyDragonRace" and you need to know which one you picked.
+[*]One clear warning about the outfit/armour combination instead of two vague ones.
 [/list]
 
-489 automated tests pass. The exact reported combination — legacy outfit, two armour pieces and
-a creature transform race — builds end to end with one warning and no errors.
+[size=4]Also included, if you are coming from 3.6.0[/size]
 
-[size=4]Still true, and still worth knowing[/size]
+3.6.1 never made it to Nexus, so it ships here:
 
 [list]
-[*]Transformation is EXPERIMENTAL and adds a script. Scripts persist in save files.
-[*]A beast form cannot wear or wield her equipment. That is Skyrim's behaviour; reverting
-restores it.
-[*]Creature races have no face to customise and their dialogue depends entirely on the mod
+[*][b]You can unselect things.[/b] Every optional picker has a Clear button, and the Expert
+Deck has Clear selection. Previously nothing could be removed once picked, and the checkmark
+column looked clickable but never was - it is a status light, and now says so.
+[*][b]Copy diagnostics[/b] on the Review page (also Ctrl+K). One click copies everything I need
+to help with a bug report. Your Windows username is stripped out, so it is safe to paste in a
+public comment.
+[*]Window no longer clips its right edge on smaller screens, and the build buttons wrap instead
+of hiding off the edge.
+[/list]
+
+[size=4]Worth knowing[/size]
+
+[list]
+[*]Transformation is EXPERIMENTAL and adds a script. Scripts stay in save files.
+[*]A beast form cannot wear or wield her gear. That is Skyrim's behaviour; reverting brings it
+back.
+[*]Creature races have no face to customise, and their dialogue depends entirely on the mod
 that added them.
 [/list]
+
+FollowerForge is a Windows program, not a Skyrim mod - do not install it into Data, Vortex or
+MO2 as game content. Extract it anywhere else and run FollowerForge.exe.
