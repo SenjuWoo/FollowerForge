@@ -1,10 +1,66 @@
 # FollowerForge state
 
-- Date: 2026-08-22
-- Current snapshot: `FollowerForge 3.6.1` (parent `FollowerForge 3.6.0` preserved)
+- Date: 2026-08-26
+- Current snapshot: `FollowerForge 3.7.0` (parent `FollowerForge 3.6.1` preserved)
 - Active owner application: Claude Code (Opus 5)
-- Milestone: 3.6.1 — Copy diagnostics, plus release hygiene (CI SDK, stale artifact, docs)
+- Milestone: 3.7.0 - creature transformation, the real "Must be fixed", preset body warning
 - Runtime target: Windows 10/11, Skyrim SE/AE, Vortex or Mod Organizer 2
+
+## 3.7.0
+
+3.6.1 SHIPPED on 2026-08-22 - GitHub `v3.6.1` (Latest). Nexus upload remains the user's step.
+
+User request: creature races in the combat-transformation options, and "not sure why it wasn't
+there already". It was a filter in the wrong place rather than an absent feature. Creature races
+are hidden from the identity picker because they carry no head data, so no face can ever be
+built for one - a constraint on the race she IS. The transform picker inherited that exclusion
+even though the face belongs to her base race and FF_Transform only calls SetRace() once combat
+starts. Vanilla werewolf, which the feature already offered, is itself classified Creature. The
+comment above the offending line already said "all races here, not the follower-suitable subset";
+the code did the opposite.
+
+Four call sites fed the transform race list and had drifted apart: the focus card filled from
+vanilla+custom, its search box refiltered from the same, the Expert Deck used the identity
+source (so it honoured the identity page's creature checkbox), and selection-restore used the
+identity source too. All four now use one `_transformRaces` - creatures first, then vanilla,
+then custom.
+
+Second finding, and the more valuable one: 3.6.1 shipped without knowing what the reporter's
+"Must be fixed" actually was, and flagged the guess as speculation. It was not
+INVENTORY_DUPLICATE. Choosing ANY armour together with a legacy outfit produced one
+STARTING_ARMOR_NOT_WRITTEN error per piece, every time. FollowerCompiler branches - a chosen
+OTFT wins outright, and only otherwise is a private StartingEquipment outfit generated - but
+FollowerValidator ran the generated-outfit check unconditionally, searched the freshly written
+plugin for an outfit that lives in Skyrim.esm, found nothing, and called every piece missing.
+The validator now follows the same branch. The combination is one warning naming the outfit.
+
+Third: a RaceMenu preset's body shape has never transferred and nothing said so. The build now
+counts shaped sliders in the preset's bodyMorphs block. Untouched sliders are excluded because
+RaceMenu writes the whole set regardless - a reference preset on this machine holds 119 entries
+of which 86 are shaped, so counting all of them would warn on every build.
+
+### Evidence
+
+- Snapshot copy: 238 files, 0 failed, 0 mismatched (bin/obj/dist excluded as disposable)
+- `dotnet test src/FollowerForge.slnx -c Release` -> 489 passed, 0 failed
+- Live catalogue (2,920 enabled plugins, 978 RACE records): identity picker offers 191,
+  transformation picker offers 944
+- End-to-end CLI build of the reported combination - legacy outfit + 2 armour pieces +
+  WerewolfBeastRace as the transform race - BUILD OK, one warning, zero errors
+- Published plugin VMAD carries BeastRace = 0x000CDD84 at master index 0; ship gate reads
+  HEDR=1.71 numRecords=11 formVersion=44 ESL=True
+- jslot block names read from two real presets in the game's CharGen folder, not assumed
+
+### Unresolved
+
+- Whether a creature transform survives a real fight in game. SetRace() on a follower is engine
+  behaviour this build cannot exercise: the plugin side is verified, the gameplay side is not.
+- RaceMenu OVERLAYS specifically are still undetectable here. Neither reference preset carries
+  an overlay block, so the key name is unconfirmed and was not guessed. The body-shape warning
+  names overlays as a known limitation without claiming to detect them.
+- MO2 `modlist.txt` priority direction still UNVERIFIED (PluginLists.cs:69, open since 3.2.5)
+- The publish ZIP is not byte-reproducible; publishing from CI on tag would settle it
+- 3.7.0 has not been published, pushed or tagged. Nexus still serves 3.6.0.
 
 ## 3.6.1
 
