@@ -1461,12 +1461,21 @@ public partial class WizardWindow : Window
         }
         if (section == WorkspaceSection.StoryLines) RefreshLineList();
         SetStatus(section == WorkspaceSection.Studio ? "Home" : section.DisplayName());
+        ApplyCardLayout(Bounds.Width > 0 ? Bounds.Width : Width);
         RefreshWorkspaceChrome();
     }
 
     private void SyncPluginName()
     {
         var name = Ctl<TextBox>("NameBox").Text ?? "";
+        // A reopened follower keeps her plugin file while her name is unchanged (FollowerReopen.Carry),
+        // so the page and the card show the file the build will actually write.
+        if (_opened is { PluginName.Length: > 0 } opened
+            && string.Equals(opened.Name.Trim(), name.Trim(), StringComparison.Ordinal))
+        {
+            Ctl<TextBox>("PluginBox").Text = opened.PluginName;
+            return;
+        }
         var safe = new string(name.Where(char.IsLetterOrDigit).ToArray());
         Ctl<TextBox>("PluginBox").Text = safe.Length == 0 ? "" : $"FF_{safe}.esp";
     }
@@ -2246,6 +2255,7 @@ public partial class WizardWindow : Window
         // Placement. The chosen place is held by the window, not by the list, so filtering the
         // list by search, category or hostility can never drop it.
         _opened = profile;
+        SyncPluginName(); // now that she is "opened", show the plugin file she keeps
         Ctl<TextBox>("PlaceSearch").Text = "";
         _placeCategory = null;
         LocationItem? Place(string id) =>

@@ -272,7 +272,7 @@
                 <StackPanel Grid.Column="1"><TextBlock Classes="label" Text="Sex"/><ComboBox x:Name="SexBox" SelectedIndex="0" SelectionChanged="OnSexChanged"><ComboBoxItem>Female</ComboBoxItem><ComboBoxItem>Male</ComboBoxItem></ComboBox></StackPanel>
               </Grid>
               <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,-8,0,0"><TextBlock Text="Plugin file" FontSize="12.5" Foreground="{DynamicResource MutedTextBrush}" VerticalAlignment="Center"/><TextBox x:Name="PluginBox" Classes="plain" IsReadOnly="True" FontSize="12.5" VerticalAlignment="Center"/></StackPanel>
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+              <Grid ColumnDefinitions="3*,2*" ColumnSpacing="16">
                 <StackPanel><TextBlock Classes="label" Text="Mortality"/><ComboBox x:Name="MortalBox" SelectedIndex="0"><ComboBoxItem>Protected</ComboBoxItem><ComboBoxItem>Essential</ComboBoxItem><ComboBoxItem>Mortal</ComboBoxItem></ComboBox></StackPanel>
                 <StackPanel Grid.Column="1"><TextBlock x:Name="RegardsYouLabel" Classes="label" Text="How she regards you"/><ComboBox x:Name="RelationshipBox" SelectedIndex="1"><ComboBoxItem>Lover</ComboBoxItem><ComboBoxItem>Ally</ComboBoxItem><ComboBoxItem>Confidant</ComboBoxItem><ComboBoxItem>Friend</ComboBoxItem><ComboBoxItem>Acquaintance</ComboBoxItem><ComboBoxItem>Rival</ComboBoxItem><ComboBoxItem>Foe</ComboBoxItem><ComboBoxItem>Enemy</ComboBoxItem><ComboBoxItem>Archnemesis</ComboBoxItem></ComboBox></StackPanel>
               </Grid>
@@ -576,7 +576,7 @@
             <Border Classes="card"><StackPanel Spacing="12">
               <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                 <TextBox x:Name="PlaceSearch" PlaceholderText="Search places, areas or mods…" KeyUp="OnPlaceSearch"/>
-                <ToggleSwitch Grid.Column="1" x:Name="PlaceHostileBox" OffContent="Hide hostile places" OnContent="Show hostile places" IsCheckedChanged="OnPlaceHostileToggled" ToolTip.Tip="Dungeons, lairs and bandit camps are hidden unless you ask for them."/>
+                <ToggleSwitch Grid.Column="1" x:Name="PlaceHostileBox" OffContent="Show hostile places" OnContent="Show hostile places" IsCheckedChanged="OnPlaceHostileToggled" ToolTip.Tip="Dungeons, lairs and bandit camps are hidden unless you ask for them."/>
                 <Button Grid.Column="2" x:Name="RescanPlacesButton" Click="OnRescanPlaces" ToolTip.Tip="Read every place from your load order again.">
                   <StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Classes="icon" Text="&#xE72C;" FontSize="13"/><TextBlock Text="Rescan"/></StackPanel>
                 </Button>
@@ -703,7 +703,7 @@
       <Border x:Name="SettingsPanel" Width="380" HorizontalAlignment="Right" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="24,20">
         <DockPanel>
           <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16"><TextBlock Classes="h1" Text="Settings"/><Button Grid.Column="1" Classes="quiet iconbtn" Click="OnCloseSettings" ToolTip.Tip="Close settings (Esc)"><TextBlock Classes="icon" Text="&#xE711;" FontSize="13"/></Button></Grid>
-          <TextBlock DockPanel.Dock="Bottom" x:Name="AutosaveState" Text="UI preferences saved" FontSize="11.5" Foreground="{DynamicResource MutedTextBrush}" Margin="0,12,0,0"/>
+          <TextBlock DockPanel.Dock="Bottom" x:Name="AutosaveState" Text="Changes here are saved as you make them." FontSize="11.5" Foreground="{DynamicResource MutedTextBrush}" Margin="0,12,0,0"/>
           <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="22">
               <StackPanel Spacing="8">
