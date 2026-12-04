@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   test:
-    name: xunit suite (latest snapshot)
+    name: xunit suite
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -24,30 +24,5 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: Locate newest FollowerForge snapshot directory
-        id: snap
-        shell: pwsh
-        run: |
-          $dir = Get-ChildItem -Directory |
-            Where-Object { $_.Name -match '^Follower ?Forge \d' } |
-            Sort-Object { [version](($_.Name -replace '[^0-9.]', '').Trim('.')) } |
-            Select-Object -Last 1
-          if (-not $dir) { throw "No 'FollowerForge <version>' directory found at repo root." }
-          Write-Host "Using snapshot: $($dir.Name)"
-          "path=$($dir.Name)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-
-      - name: Dependabot and CURRENT.txt name this snapshot
-        shell: pwsh
-        run: |
-          $snap = '${{ steps.snap.outputs.path }}'
-          $dependabot = Get-Content .github/dependabot.yml -Raw
-          if ($dependabot -notmatch [regex]::Escape("/$snap/src/")) {
-            throw "dependabot.yml does not point at '$snap'. Update its nuget directories."
-          }
-          $current = Get-Content CURRENT.txt -TotalCount 2 | Out-String
-          if ($current -notmatch [regex]::Escape($snap)) {
-            throw "CURRENT.txt does not name '$snap'."
-          }
-
       - name: dotnet test (restore + build + xunit)
-        run: dotnet test "${{ steps.snap.outputs.path }}/src/Tests/FollowerForge.Tests.csproj" -c Release --nologo
+        run: dotnet test src/Tests/FollowerForge.Tests.csproj -c Release --nologo
