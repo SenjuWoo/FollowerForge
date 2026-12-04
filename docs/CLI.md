@@ -598,13 +598,15 @@ Exit codes: 0 (ok), 2 (usage), 70 (internal).
 Rebuild (--scan) or browse the spawn-location library.
 
 ```
-fforge locations [--scan] [--text QUERY] [--limit N] [--file FILE] [--db FILE] [--game-path DIR] [--mo2-instance DIR] [--mo2-profile NAME]
+fforge locations [--scan] [--text QUERY] [--category NAME] [--hostile] [--limit N] [--file FILE] [--db FILE] [--game-path DIR] [--mo2-instance DIR] [--mo2-profile NAME]
 ```
 
 | Option | Value | Notes |
 |---|---|---|
 | `--scan` |  | Rebuild the library from your load order first. |
 | `--text` | QUERY | Filter by name, area, cell EditorID or source mod. |
+| `--category` | NAME | Only this kind of place: Inn, City, Town, Farm, House, PlayerHome, Shop, Temple, Castle, Guild, Camp, Fort, Dungeon, Cave, Mine, Ruin, Landmark, Wilderness, Other. |
+| `--hostile` |  | Include hostile places (bandit camps, dungeons); hidden by default. |
 | `--limit` | N | Most places (default 40); JSON reports the total. |
 | `--file` | FILE | Library file (default %LOCALAPPDATA%\FollowerForge\locations.json). |
 | `--db` | FILE | Catalogue database (default %LOCALAPPDATA%\FollowerForge\catalog.db). |
@@ -613,6 +615,7 @@ fforge locations [--scan] [--text QUERY] [--limit N] [--file FILE] [--db FILE] [
 | `--mo2-profile` | NAME | MO2 profile to read (default: the instance's selected profile). |
 
 - `fforge locations --text whiterun --json`
+- `fforge locations --category Farm --json`
 - `fforge locations --scan`
 
 Exit codes: 0 (ok), 2 (usage), 4 (missing-prerequisite), 70 (internal).

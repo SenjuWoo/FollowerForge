@@ -329,10 +329,12 @@ public static class CommandTable
             Summary = "Rebuild (--scan) or browse the spawn-location library.",
             Options = With(OptionSpec.Flag("scan", "Rebuild the library from your load order first."),
                 new OptionSpec("text", "QUERY", "Filter by name, area, cell EditorID or source mod."),
+                new OptionSpec("category", "NAME", "Only this kind of place: Inn, City, Town, Farm, House, PlayerHome, Shop, Temple, Castle, Guild, Camp, Fort, Dungeon, Cave, Mine, Ruin, Landmark, Wilderness, Other."),
+                OptionSpec.Flag("hostile", "Include hostile places (bandit camps, dungeons); hidden by default."),
                 new OptionSpec("limit", "N", "Most places (default 40); JSON reports the total."),
                 new OptionSpec("file", "FILE", "Library file (default %LOCALAPPDATA%\\FollowerForge\\locations.json)."),
                 Db, Env),
-            Examples = ["fforge locations --text whiterun --json", "fforge locations --scan"],
+            Examples = ["fforge locations --text whiterun --json", "fforge locations --category Farm --json", "fforge locations --scan"],
             ExitCodes = [Ok, X(ExitCodes.MissingPrerequisite, "No location library (run --scan), or no game setup for --scan.")],
         },
 
