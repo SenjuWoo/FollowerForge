@@ -20,7 +20,7 @@ commit and exit code), `blocked`.
 | C3 | Backstory book in her inventory | complete | C1 | cmd:`dotnet test src/Tests --filter Book` | cmd:`tools/Verify.ps1` @ 911ab60 exit=0, 859/859; page layout not seen in game |
 | A1 | CLI: `--json` on every command, stable exit codes, `--help`, errors that show a working call, `doctor`, `schema`, `verify` | complete | C1 | cmd:`fforge doctor --json` | cmd:`tools/Verify.ps1` @ 911ab60 exit=0, 859/859 |
 | A2 | AI authoring: `character new/validate/apply`, catalogue queries in JSON, `AGENTS.md` + a lean skill | complete | A1 | cmd:`fforge character validate --file sample.json --json` | cmd:`tools/Verify.ps1` @ 911ab60 exit=0, 859/859 |
-| U1 | Window rework: library home, slim navigation, live character card, story and lines editor, settings out of the sidebar | pending | C1, E1 | file:`tools/UiScreenshots/shots/*.png` reviewed | - |
+| U1 | Window rework: library home, slim navigation, live character card, story and lines editor, settings out of the sidebar | complete | C1, E1 | file:`tools/UiScreenshots/shots/*.png` reviewed | cmd:`tools/Verify.ps1` @ 0a0e580 exit=0, 864/864; `UiScreenshots --roundtrip docs/examples/character-full.json` exit=0, no loss after open and after walking 9 pages and 51 lines; 25 shots, 3 review rounds; not clicked through by a person |
 | P1 | Reproducible publish: checksums, manifest, build receipt | pending | A1, U1 | cmd:`Publish-FollowerForge.ps1` twice, same hash | - |
 | P2 | Docs, changelog, STATE, release v4.0.0, issue and PR replies | pending | all | cmd:`gh release view v4.0.0` | - |
 
