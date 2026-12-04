@@ -31,6 +31,7 @@ public static class RecordTypes
             ["race"] = IndexedRecordType.Race,
             ["cell"] = IndexedRecordType.Cell,
             ["perk"] = IndexedRecordType.Perk,
+            ["qust"] = IndexedRecordType.Quest,
         };
 
     public static bool TryParse(string text, out IndexedRecordType type)

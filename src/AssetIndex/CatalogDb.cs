@@ -10,7 +10,7 @@ namespace FollowerForge.AssetIndex;
 /// </summary>
 public sealed class CatalogDb : IDisposable
 {
-    public const string SchemaVersion = "3";
+    public const string SchemaVersion = "4";
     private readonly SqliteConnection _conn;
     private readonly ILogger _log;
 

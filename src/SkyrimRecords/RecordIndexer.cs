@@ -43,6 +43,7 @@ public sealed class RecordIndexer(ILogger log)
             (IndexedRecordType.Ingestible, m => m.EnumerateMajorRecords<IIngestibleGetter>()),
             (IndexedRecordType.Ingredient, m => m.EnumerateMajorRecords<IIngredientGetter>()),
             (IndexedRecordType.Ammo, m => m.EnumerateMajorRecords<IAmmunitionGetter>()),
+            (IndexedRecordType.Quest, m => m.EnumerateMajorRecords<IQuestGetter>()),
         ];
 
     /// <param name="loadOrder">Opened load order (see <see cref="LoadOrderBuilder"/>).</param>

@@ -15,7 +15,9 @@ public enum IndexedRecordType
     /// <summary>Alchemy and cooking ingredients.</summary>
     Ingredient,
     /// <summary>Arrows and bolts. A bow without these is a stick.</summary>
-    Ammo
+    Ammo,
+    /// <summary>QUST: for line conditions that depend on quest progress.</summary>
+    Quest
 }
 
 /// <summary>
