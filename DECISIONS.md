@@ -1,5 +1,22 @@
 # FollowerForge decisions
 
+## 2026-12-04 - 4.0.0
+
+- One source tree at the repository root. Version folders end with 3.9.0; Git tags are the rollback. The 30 frozen folders stay tracked until the owner agrees to remove them.
+- 4.0.0, not 3.10: the repository layout, the command line's exit codes for errors and the profile all changed.
+- The window keeps its code-behind design. The shell and pages were rebuilt around it; a rewrite to another UI pattern would have risked every working page for no user-visible gain.
+- The command line keeps its own small parser, now driven by one command table that also generates help, `capabilities` and the reference half of `docs/CLI.md`. A parser library would have added start-up time and a dependency for nothing the table does not do.
+- `doctor` exits 0 when it only has warnings; the count is in the JSON. Exit 3 would make every script treat an old catalogue as a failure.
+- Character depth lives in the profile as plain data (`Character`, `Commentary`, `Affinity`, line conditions). A follower that uses none of it gets byte-identical records to 3.9.0, pinned by a test.
+- Event commentary is one script on a dedicated quest with two aliases (her and the player). It uses only base-game script functions and single self-re-registering timers, so removing the follower leaves nothing running. It is labelled experimental until someone has watched it in game.
+- Affinity is her rank in a private faction: conditions can read it with a stock condition function, and no framework is needed. It only rises and is capped at 100.
+- Dialogue subtype numbers are taken from plugins saved by the Creation Kit, not from Skyrim.esm, whose stored numbers are stale by six for most topics. The four-letter code is what the engine reads.
+- Places: hostile places are hidden by default rather than removed; a place library carries a schema version and an older one is rescanned.
+- Head repair for Faster HDT-SMP exports applies to every head part and only acts on bones it can explain from the original mesh; a head without the renamed bones is left exactly as exported.
+- Hair colour: presets store 0x00RRGGBB and the existing conversion was right. The fault was the tint inside the exported head never being written.
+- Quests and worldspaces are not in the catalogue, so a quest condition needs a FormKey; `edid:` lookup for quests is an open item.
+- The release zip is reproducible: fixed entry order, commit time on every entry. Checksum, manifest, package list and receipt sit beside it and are uploaded with it. The package list is a plain JSON list from `dotnet list package`, not a CycloneDX file; no extra tool is installed for it.
+
 ## 2026-11-14
 
 - Version 3.9.0: new user-facing tools and a package layout change.
