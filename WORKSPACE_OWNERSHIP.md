@@ -7,8 +7,8 @@
   `src/Directory.Build.props`.
 - Rollback: Git tags (`v3.9.0` is the last release before the single tree). `dist/` is ignored
   build output.
-- The `Follower Forge 3.x.y` / `FollowerForge 3.x.y` folders are frozen copies of old releases from
-  the time the project kept one folder per version. Nothing builds from them. Do not edit them and
-  do not add new ones.
+- The project used to keep one folder per version (`FollowerForge 3.x.y`). They were removed on
+  2026-12-05; the tag `history-version-folders` is the last commit that holds them. Do not add
+  version folders.
 - Read-only: the game's `Data` folder, mod-manager staging, saves, installed tools.
 - State: `STATE.md`. Plan: `PLAN.md`. Decisions: `DECISIONS.md`. Agent entry point: `AGENTS.md`.

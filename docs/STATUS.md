@@ -1,8 +1,8 @@
 # What is verified, and what is not
 
 This page holds the detailed status that used to live in the README. It describes the 4.0.0 source
-tree: the repository root (`src/`, `tools/`, `docs/`) is the one source tree, the older
-`FollowerForge 3.x` folders are frozen history, and Git tags are the rollback. The evidence for
+tree: the repository root (`src/`, `tools/`, `docs/`) is the one source tree, and
+Git tags are the rollback. The evidence for
 each line is in `PLAN.md` and `CHANGELOG.txt`.
 
 ## Release status

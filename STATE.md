@@ -53,8 +53,7 @@ fire, and that a follow-up prompt appears. Record the result in `docs/STATUS.md`
 ## Open items
 
 - Nothing in 4.0.0 has been seen in game (list in `docs/STATUS.md`, "Not claimed").
-- The 30 frozen `Follower Forge 3.x` / `FollowerForge 3.x` folders are still tracked; removing them
-  from the tree waits for the owner's agreement. Old release zips: `prune_backups.py` report first.
+- Old release zips under `dist/`: `prune_backups.py` report first.
 - The profile check before a command-line build uses the catalogue, so an out-of-date catalogue
   can stop a build of a follower that uses a newly installed mod; `fforge index` fixes it.
 - `batch` reads profiles before the check, so it does not report misspelt property names.
