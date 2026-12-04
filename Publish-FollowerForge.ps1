@@ -7,12 +7,14 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = (Get-Content (Join-Path $PSScriptRoot 'VERSION.txt') -TotalCount 1).Trim(),
+    [string]$Version,
     [switch]$SkipTests
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
 if (-not $root) { $root = (Get-Location).Path }
+# The version comes from VERSION.txt unless one is passed.
+if (-not $Version) { $Version = (Get-Content (Join-Path $root 'VERSION.txt') -TotalCount 1).Trim() }
 $src = Join-Path $root 'src'
 $sln = Join-Path $src 'FollowerForge.slnx'
 if (-not (Test-Path $sln)) { throw "Solution not found: $sln" }
@@ -91,6 +93,18 @@ Wait-Process -Id $p.Id -Timeout 20 -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 1
 Write-Host '   window stayed up' -ForegroundColor Green
 
+# Commit facts for the zip timestamps and the build receipt. Outside a Git checkout the stamp is fixed.
+$commit = ''; $dirty = $false; $stamp = [DateTimeOffset]::new(2000, 1, 1, 0, 0, 0, [TimeSpan]::Zero)
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    $c = (& git -C $root rev-parse HEAD 2>$null)
+    if ($LASTEXITCODE -eq 0 -and $c) {
+        $commit = "$c".Trim()
+        $epoch = (& git -C $root log -1 --format=%ct)
+        $stamp = [DateTimeOffset]::FromUnixTimeSeconds([long]"$epoch".Trim())
+        $dirty = [bool](& git -C $root status --porcelain --untracked-files=no)
+    }
+}
+
 if (Test-Path $zip) { Remove-Item $zip -Force }
 # Retry the archive: antivirus and the shell's own handle release can still hold the exe briefly.
 $attempt = 0
@@ -103,10 +117,20 @@ while ($true) {
         Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
         $archiveOut = [System.IO.Compression.ZipFile]::Open($zip, [System.IO.Compression.ZipArchiveMode]::Create)
         try {
-            foreach ($file in Get-ChildItem $stage -Recurse -File) {
-                $entryName = $file.FullName.Substring($stage.Length).TrimStart('\', '/').Replace('\', '/')
-                [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
-                    $archiveOut, $file.FullName, $entryName, [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+            # Same input, same zip: entries in a fixed order, every entry stamped with the commit time
+            # instead of whenever the file happened to be written.
+            $names = [string[]]@(Get-ChildItem $stage -Recurse -File | ForEach-Object {
+                $_.FullName.Substring($stage.Length).TrimStart('\', '/').Replace('\', '/') })
+            [Array]::Sort($names, [System.StringComparer]::Ordinal)
+            foreach ($name in $names) {
+                # The time has to be set before the entry is opened for writing.
+                $entry = $archiveOut.CreateEntry($name, [System.IO.Compression.CompressionLevel]::Optimal)
+                $entry.LastWriteTime = $stamp
+                $in = [System.IO.File]::OpenRead((Join-Path $stage $name))
+                try {
+                    $out = $entry.Open()
+                    try { $in.CopyTo($out) } finally { $out.Dispose() }
+                } finally { $in.Dispose() }
             }
         } finally { $archiveOut.Dispose() }
         break
@@ -138,6 +162,42 @@ $hash = (Get-FileHash -Path $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 $size = (Get-Item $zip).Length
 $mb = [math]::Round($size / 1MB, 1)
 
+# Release evidence next to the zip: checksum file, per-file manifest, package list, build receipt.
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$zipName = Split-Path $zip -Leaf
+[System.IO.File]::WriteAllText("$zip.sha256", "$hash  $zipName`n", $utf8)
+
+$manifestFiles = foreach ($name in $names) {
+    $full = Join-Path $stage $name
+    [ordered]@{ path = $name; bytes = (Get-Item $full).Length
+                sha256 = (Get-FileHash -Path $full -Algorithm SHA256).Hash.ToLowerInvariant() }
+}
+$manifestPath = Join-Path $dist "FollowerForge-$Version-manifest.json"
+$manifest = [ordered]@{ product = 'FollowerForge'; version = $Version; zip = $zipName; zipSha256 = $hash; zipBytes = $size; files = @($manifestFiles) }
+[System.IO.File]::WriteAllText($manifestPath, ($manifest | ConvertTo-Json -Depth 5), $utf8)
+
+# Every NuGet package (direct and transitive) the shipped projects resolve to.
+$packagesPath = Join-Path $dist "FollowerForge-$Version-packages.json"
+$packages = foreach ($project in 'Ui', 'Cli') {
+    $listed = (dotnet list (Join-Path $src $project) package --include-transitive --format json | Out-String) | ConvertFrom-Json
+    foreach ($framework in $listed.projects.frameworks) {
+        foreach ($pkg in @($framework.topLevelPackages) + @($framework.transitivePackages)) {
+            if ($pkg) { [pscustomobject]@{ id = $pkg.id; version = $pkg.resolvedVersion } }
+        }
+    }
+}
+$packages = @($packages | Sort-Object id, version -Unique)
+[System.IO.File]::WriteAllText($packagesPath, (ConvertTo-Json $packages -Depth 3), $utf8)
+
+$receiptPath = Join-Path $dist "FollowerForge-$Version-receipt.json"
+$receipt = [ordered]@{
+    product = 'FollowerForge'; version = $Version; commit = $commit; uncommittedChanges = $dirty
+    zip = $zipName; zipSha256 = $hash; zipBytes = $size; entries = $count
+    sdk = "$(dotnet --version)"; runtime = 'win-x64 self-contained'; testsRun = (-not $SkipTests)
+    builtUtc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+}
+[System.IO.File]::WriteAllText($receiptPath, ($receipt | ConvertTo-Json), $utf8)
+
 Write-Host ''
 Write-Host 'PUBLISH SUCCEEDED' -ForegroundColor Green
 Write-Host "  folder : $stage"
@@ -145,5 +205,7 @@ Write-Host "  zip    : $zip  ($mb MB)"
 Write-Host "  entries: $count  (verified: $($expected -join ', '))"
 Write-Host "  size   : $size bytes"
 Write-Host "  sha256 : $hash"
+Write-Host "  commit : $commit$(if ($dirty) { ' (uncommitted changes)' })"
+Write-Host "  proof  : $zipName.sha256, $(Split-Path $manifestPath -Leaf), $(Split-Path $packagesPath -Leaf), $(Split-Path $receiptPath -Leaf)"
 Write-Host "  exe    : FollowerForge.exe  (self-contained - no .NET needed)"
 exit 0
