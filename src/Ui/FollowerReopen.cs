@@ -109,24 +109,33 @@ public static class FollowerReopen
         profile.Essential ? 1 : profile.Protected ? 0 : 2;
 
     /// <summary>
-    /// Settings a profile can hold that the window has no control for. They are legitimate — the
-    /// command line and hand-edited profiles use them — but a build from the window writes what
-    /// the window shows, so each of these would silently go back to its default. Said up front.
+    /// Settings a profile can hold that the window has no control for and does NOT carry into the
+    /// next build. Only the redistribution declaration is left: it is a statement the author must
+    /// make again, never something a reopened file makes on their behalf.
     /// </summary>
     public static IReadOnlyList<string> SettingsTheWindowCannotShow(FollowerProfile profile)
     {
         var notes = new List<string>();
+        if (profile.RedistributionPermission is not null)
+            notes.Add("the redistribution declaration — tick it again yourself if it still holds");
+        return notes;
+    }
+
+    /// <summary>
+    /// Settings the window has no control for but keeps exactly as they were (see
+    /// <see cref="Carry"/>). Named after loading so nobody is surprised they are still there.
+    /// </summary>
+    public static IReadOnlyList<string> KeptWithoutControl(FollowerProfile profile)
+    {
+        var notes = new List<string>();
         var placement = profile.Placement;
 
-        if (placement.LocationId is null && placement.Cell is { } cell
-            && (placement.Worldspace is not null
-                || placement is not { X: 0f, Y: 0f, Z: 0f }
-                || !cell.FormKey.Equals("01A270:Skyrim.esm", StringComparison.OrdinalIgnoreCase)))
-            notes.Add($"a hand-placed position (cell {cell.FormKey}) — choose a place, or she moves to Whiterun");
+        if (IsHandPlaced(placement))
+            notes.Add($"a hand-placed position (cell {placement.Cell!.FormKey}) until you choose a place");
 
         var derived = "FF_" + new string(profile.Name.Where(char.IsLetterOrDigit).ToArray()) + ".esp";
         if (!profile.PluginName.Equals(derived, StringComparison.OrdinalIgnoreCase))
-            notes.Add($"the plugin name {profile.PluginName} — the window names it {derived}, which is a new plugin");
+            notes.Add($"the plugin name {profile.PluginName} while her name stays the same");
         if (!string.IsNullOrWhiteSpace(profile.EditorIdPrefix))
             notes.Add($"the EditorID prefix {profile.EditorIdPrefix}");
         if (profile.Level.ScaleWithPlayer && Math.Abs(profile.Level.PlayerLevelMult - 1.0) > 0.0005)
@@ -136,28 +145,82 @@ public static class FollowerReopen
         if (profile.Strategy != OutputStrategy.PackLocalReference || profile.HubPluginName is not null)
             notes.Add("the shared-hub output strategy");
         if (profile.Appearance.CharGenNifPath is not null || profile.Appearance.JslotPath is not null)
-            notes.Add("an explicit head mesh or preset path");
+            notes.Add("an explicit head mesh or preset path while the face stays the same");
         if (profile.Ai is not { Assistance: 2, Morality: 0, Energy: 50 }
             || profile.Ai.Aggression != (profile.Ai.Confidence == 4 ? 1 : 0))
             notes.Add("custom AI values other than temperament");
         if (profile.EnemyToAlly.TomeName is { Length: > 0 })
             notes.Add("a custom spell tome name");
-        if (profile.RedistributionPermission is not null)
-            notes.Add("the redistribution declaration — tick it again yourself if it still holds");
         if (profile.BuildTimestampUnix > 0)
             notes.Add("a pinned build timestamp");
         return notes;
     }
 
+    /// <summary>A position given as a cell and coordinates rather than a place from the library.</summary>
+    public static bool IsHandPlaced(PlacementSpec placement) =>
+        placement.LocationId is null && placement.Cell is { } cell
+        && (placement.Worldspace is not null
+            || placement is not { X: 0f, Y: 0f, Z: 0f }
+            || !cell.FormKey.Equals("01A270:Skyrim.esm", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The profile the window builds, with everything it has no control for taken from the
+    /// profile it opened. The window writes only what it shows; without this, opening a follower
+    /// and pressing Build silently reset her EditorID prefix, plugin name, level multiplier,
+    /// hand-placed position, extra packages and the rest to defaults.
+    ///
+    /// Her story, commentary, affinity and every dialogue field are not handled here: the window
+    /// holds those as the opened records and edits them field by field, so they arrive intact.
+    /// </summary>
+    /// <param name="opened">The profile last opened (file, draft or template); null for a blank start.</param>
+    /// <param name="built">What the window's controls say.</param>
+    /// <param name="placeChosen">True when a place from the library is selected on the Place page.</param>
+    public static FollowerProfile Carry(FollowerProfile? opened, FollowerProfile built, bool placeChosen)
+    {
+        if (opened is null) return built;
+
+        var sameName = string.Equals(opened.Name.Trim(), built.Name.Trim(), StringComparison.Ordinal);
+        var sameFace = string.Equals(opened.Appearance.CharGenExportName, built.Appearance.CharGenExportName,
+            StringComparison.OrdinalIgnoreCase);
+
+        return built with
+        {
+            EditorIdPrefix = opened.EditorIdPrefix,
+            PluginName = sameName && !string.IsNullOrWhiteSpace(opened.PluginName) ? opened.PluginName : built.PluginName,
+            Strategy = opened.Strategy,
+            HubPluginName = opened.HubPluginName,
+            FrameworkIntegration = opened.FrameworkIntegration,
+            BuildTimestampUnix = opened.BuildTimestampUnix,
+            Level = built.Level with { PlayerLevelMult = opened.Level.PlayerLevelMult },
+            Behavior = built.Behavior with { ExtraPackages = opened.Behavior.ExtraPackages },
+            Ai = built.Ai with
+            {
+                // Aggression follows the temperament box; an opened value survives only while
+                // the temperament it came with is unchanged.
+                Aggression = built.Ai.Confidence == opened.Ai.Confidence ? opened.Ai.Aggression : built.Ai.Aggression,
+                Assistance = opened.Ai.Assistance,
+                Morality = opened.Ai.Morality,
+                Energy = opened.Ai.Energy,
+            },
+            EnemyToAlly = built.EnemyToAlly with { TomeName = opened.EnemyToAlly.TomeName },
+            // Same face: the opened appearance block (explicit paths, head parts, tints) stands.
+            Appearance = sameFace ? opened.Appearance : built.Appearance,
+            Placement = !placeChosen && IsHandPlaced(opened.Placement) ? opened.Placement : built.Placement,
+        };
+    }
+
     /// <summary>The line shown after a follower is loaded: what came back, and what did not.</summary>
     public static string Describe(
-        FollowerProfile profile, IReadOnlyList<string> notInstalled, IReadOnlyList<string> notShown)
+        FollowerProfile profile, IReadOnlyList<string> notInstalled, IReadOnlyList<string> notShown,
+        IReadOnlyList<string>? kept = null)
     {
         var text = $"Loaded {profile.Name}. Change what you like and build again.";
         if (notInstalled.Count > 0)
             text += $" {notInstalled.Count} choice(s) are not in your load order any more and were left out: "
                     + string.Join(", ", notInstalled.Take(4))
                     + (notInstalled.Count > 4 ? $" and {notInstalled.Count - 4} more" : "") + ".";
+        if (kept is { Count: > 0 })
+            text += " Kept as it was, with no control here: " + string.Join("; ", kept) + ".";
         if (notShown.Count > 0)
             text += " This window has no control for, and will not keep: " + string.Join("; ", notShown) + ".";
         return text;
