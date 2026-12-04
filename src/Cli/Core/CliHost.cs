@@ -14,7 +14,7 @@ namespace FollowerForge.Cli.Core;
 public static class CliHost
 {
     /// <summary>What the leading tokens named.</summary>
-    internal sealed record Resolution(CommandSpec? Spec, List<string> Rest, string? Group = null);
+    public sealed record Resolution(CommandSpec? Spec, List<string> Rest, string? Group = null);
 
     private sealed class RunState
     {
@@ -158,7 +158,7 @@ public static class CliHost
     /// The command named by the leading tokens ("build", "character new") and the tokens after it.
     /// Unknown names throw a usage error that names the nearest valid command.
     /// </summary>
-    internal static Resolution Resolve(IReadOnlyList<string> args)
+    public static Resolution Resolve(IReadOnlyList<string> args)
     {
         if (args.Count == 0) return new Resolution(null, []);
         var first = args[0];
