@@ -38,7 +38,8 @@ Every command takes `--json`. stdout then carries exactly one JSON document, the
 - stderr stays empty in JSON mode. Logs go only to the log file (`fforge doctor` prints its path).
 - `--help --json` returns the command's documentation as data.
 
-Without `--json` the commands print the same human text they always did.
+Without `--json`, stdout carries only the command's result (safe to pipe or redirect); log lines
+(`[INF] ...`), warnings and errors go to stderr.
 
 ## Exit codes
 
@@ -60,6 +61,12 @@ Each command's help lists the codes it can return.
 Every error says what is wrong and where, gives a hint and a call that works. Misspelled commands,
 options, record types and file names get the nearest valid name. A FormKey that does not parse shows
 the expected shape (`123ABC:Plugin.esp`) and a `search` call that finds the record.
+
+Profile problems are reported at their JSON pointer with a code and a fix: a property name the
+profile does not have (`unknown-property`, "Did you mean 'Name'?"), a value a field cannot take
+(`bad-value`, with the nearest valid name and the valid list). `character validate` fails on both.
+`build`, `character build` and `batch` run the same checks before building and stop with exit 6
+on any failure; there an unknown property name is only a warning.
 
 ## `edid:` references
 
@@ -240,16 +247,19 @@ Exit codes: 0 (ok), 2 (usage), 70 (internal).
 
 Replace (or --append to) a profile's lines from a CSV or JSON table.
 
+Overwriting --file in place keeps the previous version as <file>.bak. A table with no rows is refused (exit 2) unless --allow-empty.
+
 ```
-fforge lines import --file FILE --from FILE [--out FILE] [--append] [--format csv|json] [--list POINTER]
+fforge lines import --file FILE --from FILE [--out FILE] [--append] [--allow-empty] [--format csv|json] [--list POINTER]
 ```
 
 | Option | Value | Notes |
 |---|---|---|
 | `--file` | FILE | **required.** The profile JSON to update. |
 | `--from` | FILE | **required.** The table (.csv or .json). |
-| `--out` | FILE | Write the updated profile here (default: overwrite --file). |
+| `--out` | FILE | Write the updated profile here (default: overwrite --file, keeping <file>.bak). |
 | `--append` |  | Keep the existing lines and add these after them. |
+| `--allow-empty` |  | Accept a table with no rows (removes every line unless --append). |
 | `--format` | csv|json | Table format (default from --from's extension). |
 | `--list` | POINTER | Which list of lines (default /Dialogue/Lines). |
 
@@ -279,7 +289,7 @@ Exit codes: 0 (ok), 2 (usage), 70 (internal).
 
 Compile, validate and publish a follower from a profile. Reads the game setup.
 
-Resolves edid: references through the catalogue first.
+Runs the character validate checks first (unknown property names only warn) and resolves edid: references through the catalogue.
 
 ```
 fforge build --profile FILE [--face EXPORT] [--out DIR] [--db FILE] [--zip] [--verify-deterministic] [--game-path DIR] [--mo2-instance DIR] [--mo2-profile NAME]

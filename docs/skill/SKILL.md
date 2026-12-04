@@ -65,13 +65,18 @@ failure; read the warnings. Exit 0 means it will build.
 fforge build --profile aria.json --zip --json
 ```
 
-`data.zipPath` is the installable mod; `data.manifestPath` lists every file. Exit 5 means
-`findings` and `error` say what failed.
+`data.zipPath` is the installable mod; `data.manifestPath` lists every file. Build runs the
+step 6 checks first: exit 6 means nothing was built and `data.failures` says why. Exit 5 means
+the build itself failed; `findings` and `error` say what.
 
 ## 8. Pack (several followers into one mod)
 
 ```
-fforge pack --out MyFollowers.zip --json
+fforge pack --out MyFollowers.zip --builds "$env:LOCALAPPDATA\FollowerForge\workspace\builds" --json
 ```
+
+That is the default workspace's `builds` folder (PowerShell syntax); after `build --out DIR` use
+`DIR\builds`. `fforge list --json` shows every built follower's folder; `--follower DIR`
+(repeatable) packs only those.
 
 Report to the user: the zip path, the plugin name, warnings left, and anything still to do in game.
