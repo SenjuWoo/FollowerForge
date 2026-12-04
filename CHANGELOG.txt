@@ -222,7 +222,7 @@ Crash fix (2026-08-18, evidence: Windows Application event 1026, FollowerForge.e
 UI polish (2026-08-18):
   - Density and clarity pass: roomier cards, taller list/grid rows, 8pt spacing, clearer
     type hierarchy, hover/pressed buttons, larger catalogue lists (Raycast/Linear-style
-    token guidance; research via kimi_search_v2 — Firecrawl not installed on this machine).
+    token guidance).
   - Theme leaks fixed: badge chips bind DynamicResource class styles and repaint live on
     theme switch; MO2/paths setup windows moved off hardcoded dark/gold hex onto tokens.
   - ThemePalette gains Info + OnStatus slots on all five themes; ThemeCoverageTests pin
