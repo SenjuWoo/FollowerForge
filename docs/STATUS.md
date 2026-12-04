@@ -15,7 +15,7 @@ each line is in `PLAN.md` and `CHANGELOG.txt`.
 ## Verified in this tree
 
 - The repository root is the single source tree; `tools/Verify.ps1` is the one gate (build, tests, command-line smoke test, docs in step, privacy scan)
-- 864 Release tests pass on the 4.0.0 tree, with 0 build warnings; CI runs the same suite on every push
+- 897 Release tests pass on the 4.0.0 tree, with 0 build warnings; CI runs the same suite on every push
 - A real load order scans to 4,018 places, including base-game inns and farms, and a follower built at a farm passes placement validation
 - A profile without the new character features builds byte-identical records to 3.9.0
 - The full example profile (`docs/examples/character-full.json`) validates and builds through the command line

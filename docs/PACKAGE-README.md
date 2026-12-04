@@ -137,7 +137,7 @@ FollowerForge does not grant redistribution rights for third-party assets. Check
 Verified in this tree:
 
 - The repository is one source tree; Git tags are the rollback
-- 864 Release tests pass locally on the 4.0.0 tree, with 0 build warnings (`tools\Verify.ps1` is the one gate)
+- 897 Release tests pass locally on the 4.0.0 tree, with 0 build warnings (`tools\Verify.ps1` is the one gate)
 - Two followers share no file path; only the plugin sits at a package's root
 - A follower built by 3.7.11 was found, marked as needing a rebuild, rebuilt in place and repaired from its plugin alone, against a real load order; the repaired plugin passes the ship gate and its original was left untouched
 - Two followers were packed into one zip with no shared path
