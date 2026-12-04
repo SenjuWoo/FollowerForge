@@ -15,6 +15,21 @@ public sealed class FaceGenSwapper(ILogger log)
     /// <summary>Resolves a Data-relative texture path against the asset index (loose + BSA).</summary>
     public delegate (bool Resolved, string? Container) TextureResolver(string relPath);
 
+    /// <summary>
+    /// Returns a readable local copy of a Data-relative mesh ("meshes\..."), loose or unpacked from
+    /// its archive, or null when the load order does not provide it.
+    /// </summary>
+    public delegate string? MeshResolver(string dataRelativePath);
+
+    /// <summary>
+    /// One head part the follower wears (including parts pulled in through ExtraParts), so the
+    /// exported head can be compared with the part's original mesh.
+    /// </summary>
+    /// <param name="Type">HDPT type as Mutagen names it: Hair, Face, Eyes, FacialHair, Misc, Scars, Eyebrows.</param>
+    /// <param name="ModelPath">The part's mesh, relative to the meshes folder as the record stores it.</param>
+    /// <param name="Plugin">Plugin that defines the part, for messages.</param>
+    public sealed record HeadPartSource(string FormKey, string? EditorId, string? Type, string? ModelPath, string? Plugin);
+
     public sealed record Request(
         string SourceNifPath,
         string? SourceDdsPath,
@@ -24,9 +39,12 @@ public sealed class FaceGenSwapper(ILogger log)
         string ActorEditorId,
         string NpcFormKey,
         // Package-relative folder for the handoff report. Null keeps it at the package root.
-        string? ReportFolder = null);
+        string? ReportFolder = null,
+        IReadOnlyList<HeadPartSource>? HeadParts = null,
+        // The preset's hair colour as RaceMenu stores it (0xAARRGGBB, alpha unused).
+        uint? HairColorArgb = null);
 
-    public FaceGenResult Swap(Request req, TextureResolver? resolver = null)
+    public FaceGenResult Swap(Request req, TextureResolver? resolver = null, MeshResolver? meshResolver = null)
     {
         var findings = new List<ValidationFinding>();
         var formIdHex = req.NpcFormId.ToString("X8");
@@ -53,6 +71,14 @@ public sealed class FaceGenSwapper(ILogger log)
                 return Handoff(req, "NIF contains no shapes (not a valid head export)", faceGeomRel, faceTintRel, findings);
 
             var shapeNames = shapes.Select(head.ShapeName).ToList();
+            var parts = req.HeadParts ?? [];
+
+            // SMP parts first: bone names, transforms and the physics path are fixed before anything
+            // reads or writes the shapes.
+            SmpHeadRepair.Run(head, parts, meshResolver, findings, log);
+            var hairShapes = HairShapes(head, shapes, parts);
+            ReportHairShapes(hairShapes, parts, findings);
+            ApplyHairColor(head, shapes, req.HairColorArgb, findings);
 
             // Head geometry sanity: a real head export has a high-vertex head shape.
             var maxVerts = shapes.Max(head.VertexCount);
@@ -131,6 +157,14 @@ public sealed class FaceGenSwapper(ILogger log)
                 // it: a path first seen in an optional slot and later in a diffuse slot is a required
                 // miss. Deduplicating before that decision reported it as harmless.
                 var uses = new Dictionary<string, (bool Required, int Slot)>(StringComparer.OrdinalIgnoreCase);
+                // Required textures used by a hair shape get their own message: a missing hair texture
+                // is the "purple, blocky hair" players report, and the fix is the hair mod.
+                var hairTextureUsers = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var (shape, slot, tex) in check.AllSlots())
+                {
+                    var shapeName = check.ShapeName(shape);
+                    if (IsRequiredSlot(slot) && hairShapes.Contains(shapeName)) hairTextureUsers.TryAdd(tex, shapeName);
+                }
                 foreach (var (_, slot, tex) in check.AllSlots())
                 {
                     if (uses.TryGetValue(tex, out var known))
@@ -150,7 +184,13 @@ public sealed class FaceGenSwapper(ILogger log)
                     textures.Add(new TextureResolution(tex, resolved, container));
                     if (resolved) continue;
 
-                    if (use.Required)
+                    var hairUser = use.Required ? hairTextureUsers.GetValueOrDefault(tex) : null;
+                    if (hairUser is not null)
+                        findings.Add(new ValidationFinding(ValidationSeverity.Warning, "FACEGEN_TEX_MISSING",
+                            $"Her hair texture is missing, so in game the hair '{hairUser}' will look purple, blocky "
+                            + $"or untextured. The hair mod{HairPluginNote(hairUser, parts)} that provides {tex} is "
+                            + "not installed or not enabled; install/enable it and rebuild.", tex));
+                    else if (use.Required)
                         findings.Add(new ValidationFinding(ValidationSeverity.Warning, "FACEGEN_TEX_MISSING",
                             $"Missing {SlotName((uint)use.Slot)} texture — this part of her will look wrong: {tex}", tex));
                     else
@@ -186,6 +226,70 @@ public sealed class FaceGenSwapper(ILogger log)
             return Handoff(req, "FaceGen conversion threw: " + ex.Message, faceGeomRel, faceTintRel, findings);
         }
     }
+
+    /// <summary>
+    /// Shapes that draw her hair: named after a Hair head part, using the hair-tint shader, or
+    /// named like hair. Facial hair and eyebrows are not hair here.
+    /// </summary>
+    private static HashSet<string> HairShapes(NifHeadFile head, IReadOnlyList<nifly.NiShape> shapes,
+        IReadOnlyList<HeadPartSource> parts)
+    {
+        var hairParts = parts.Where(p => SmpHeadRepair.IsHairType(p.Type) && p.EditorId is not null)
+            .Select(p => p.EditorId!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var shape in shapes)
+        {
+            var name = head.ShapeName(shape);
+            if (hairParts.Contains(name) || head.IsHairTint(shape)
+                || (name.Contains("hair", StringComparison.OrdinalIgnoreCase)
+                    && !name.Contains("facial", StringComparison.OrdinalIgnoreCase)))
+                result.Add(name);
+        }
+        return result;
+    }
+
+    private static void ReportHairShapes(HashSet<string> hairShapes, IReadOnlyList<HeadPartSource> parts,
+        List<ValidationFinding> findings)
+    {
+        if (hairShapes.Count == 0) return;
+        findings.Add(new ValidationFinding(ValidationSeverity.Info, "FACEGEN_HAIR_SHAPES",
+            $"Her hair in the head mesh: {string.Join(", ", hairShapes.Order(StringComparer.OrdinalIgnoreCase).Select(n => n + HairPluginNote(n, parts)))}."));
+    }
+
+    private static string HairPluginNote(string shapeName, IReadOnlyList<HeadPartSource> parts) =>
+        parts.FirstOrDefault(p => string.Equals(p.EditorId, shapeName, StringComparison.OrdinalIgnoreCase))
+            is { Plugin: { Length: > 0 } plugin } ? $" ({plugin})" : "";
+
+    /// <summary>
+    /// The Creation Kit bakes an NPC's hair colour into each hair-tint shape of her FaceGen head.
+    /// A RaceMenu export carries whatever the live hair shape held, so the preset's colour is
+    /// written here to make the head and the record agree.
+    /// </summary>
+    private static void ApplyHairColor(NifHeadFile head, IReadOnlyList<nifly.NiShape> shapes, uint? argb,
+        List<ValidationFinding> findings)
+    {
+        if (argb is not { } packed) return;
+        var (r, g, b) = HairTintFromArgb(packed);
+        var written = new List<string>();
+        foreach (var shape in shapes)
+        {
+            var before = head.HairTint(shape);
+            if (before is not { } old) continue;
+            if (!head.SetHairTint(shape, r, g, b)) continue;
+            var changed = Math.Abs(old.R - r) + Math.Abs(old.G - g) + Math.Abs(old.B - b) > 0.02f;
+            written.Add(changed ? $"{head.ShapeName(shape)} (was #{ToHex(old.R, old.G, old.B)})" : head.ShapeName(shape));
+        }
+        if (written.Count == 0) return;
+        findings.Add(new ValidationFinding(ValidationSeverity.Info, "FACEGEN_HAIR_TINT_SET",
+            $"Hair colour #{packed & 0xFFFFFF:X6} written into the head's hair shading: {string.Join(", ", written)}."));
+    }
+
+    /// <summary>0xAARRGGBB (RaceMenu's hairColor; alpha unused) as the NIF's 0..1 RGB hair tint.</summary>
+    internal static (float R, float G, float B) HairTintFromArgb(uint argb) =>
+        (((argb >> 16) & 0xFF) / 255f, ((argb >> 8) & 0xFF) / 255f, (argb & 0xFF) / 255f);
+
+    private static string ToHex(float r, float g, float b) =>
+        $"{(int)MathF.Round(Math.Clamp(r, 0, 1) * 255):X2}{(int)MathF.Round(Math.Clamp(g, 0, 1) * 255):X2}{(int)MathF.Round(Math.Clamp(b, 0, 1) * 255):X2}";
 
     private static bool CopyTint(Request req, string faceTintAbs)
     {

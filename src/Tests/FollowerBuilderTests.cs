@@ -162,6 +162,16 @@ public sealed class FollowerBuilderTests : IDisposable
             Assert.True(File.Exists(Path.Combine(reports, name)), $"missing {name}");
     }
 
+    [Fact]
+    public void Build_WithNoExportedHead_WarnsThatTheFaceWillBeBuiltAtRuntime()
+    {
+        var result = new FollowerBuilder(Log).Build(Profile(), FakeEnv(), _workspace, location: null);
+
+        var none = Assert.Single(result.Validation.Findings, f => f.Code == "FACEGEN_NONE");
+        Assert.Equal(ValidationSeverity.Warning, none.Severity);
+        Assert.Contains("RaceMenu", none.Message);
+    }
+
     /// <summary>
     /// A package is installed into Data as it stands. Reports at its root landed in the root of Data
     /// under the same names for every follower, which Vortex and MO2 report as a conflict between
