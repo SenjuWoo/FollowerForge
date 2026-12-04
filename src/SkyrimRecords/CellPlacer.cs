@@ -122,11 +122,21 @@ public static class CellPlacer
         return copy;
     }
 
-    /// <summary>Routes a library location to the correct placement strategy.</summary>
+    /// <summary>
+    /// Routes a library location to the correct placement strategy. <paramref name="source"/> must
+    /// be the definition of <see cref="SpawnLocation.PlacementCellFormKey"/>: for an outdoor grid
+    /// spot that is the worldspace's persistent cell, not the grid cell the spot lies in.
+    /// </summary>
     public static void Place(SkyrimMod mod, SpawnLocation location, IPlaced placed, ICellGetter? source = null,
         Func<FormKey, IWorldspaceGetter?>? worldspaceSource = null)
     {
-        var cellKey = FormKey.Factory(location.CellFormKey);
+        if (!location.Placeable)
+            throw new InvalidOperationException(
+                $"'{location.Id}' is an outdoor grid cell whose worldspace persistent cell is unknown; rescan the locations.");
+        // A grid spot is written into the worldspace's persistent cell at world coordinates:
+        // persistent references are stored there wherever they stand, and a reference inside a
+        // temporary grid cell would not exist until the player walks into that cell.
+        var cellKey = FormKey.Factory(location.PlacementCellFormKey);
         if (location.Kind == LocationKind.Interior)
         {
             PlaceInInterior(mod, cellKey, placed, source);

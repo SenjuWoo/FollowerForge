@@ -108,7 +108,7 @@ public sealed class FollowerBuilder(ILogger log)
         ICellGetter? cellSource = null;
         if (location is not null)
         {
-            cellSource = cellSources.Resolve(Mutagen.Bethesda.Plugins.FormKey.Factory(location.CellFormKey));
+            cellSource = cellSources.Resolve(Mutagen.Bethesda.Plugins.FormKey.Factory(location.PlacementCellFormKey));
             if (cellSource is null)
                 report.Add(ValidationSeverity.Warning, "LOCATION_CELL_UNREADABLE",
                     $"Could not read '{location.Display}' from {location.RequiredPlugin}; " +
@@ -290,7 +290,8 @@ public sealed class FollowerBuilder(ILogger log)
         if (!match.Placeable)
         {
             report.Add(ValidationSeverity.Error, "LOCATION_NOT_PLACEABLE",
-                $"'{match.Display}' is an outdoor grid cell; pick an interior or a persistent exterior spot.");
+                $"'{match.Display}' is an outdoor grid cell from an older library; rescan the locations " +
+                "('FollowerForge.Cli.exe locations --scan') or pick another place.");
             return null;
         }
         return match;
@@ -904,7 +905,7 @@ public sealed class FollowerBuilder(ILogger log)
                     + "be an alternate spawn point.");
                 continue;
             }
-            resolved.Add((match, cellSources.Resolve(FormKey.Factory(match.CellFormKey))));
+            resolved.Add((match, cellSources.Resolve(FormKey.Factory(match.PlacementCellFormKey))));
         }
 
         if (ids.Count > RandomSpawnCompiler.MaxSpots)
