@@ -29,12 +29,12 @@ FollowerForge itself is **not** a Skyrim mod. Do not install the application int
 - **Plugins that load.** An ESPFE (HEDR 1.71, light-flagged) that only names the masters it needs. The ship gate refuses undeclared masters and records or groups that overrun their declared size; the build also refuses a speed multiplier or height of 0 and a level multiplier that does not match what you asked for.
 - **Packages that do not conflict.** The plugin and FaceGen go where the game reads them. Notes go under `Data\FollowerForge\<plugin>\`, so two followers never overwrite each other in Vortex or MO2.
 - **Your followers in one place** (3.9.0): open, rebuild with the current version, pack several into one zip, or repair an old plugin whose profile is gone.
-- **Window and command line.** The Studio window guides you through seven categories; the CLI runs the same engine for scripted and batch builds.
+- **Window and command line.** The window opens on your followers and walks one follower through eight pages, story and lines included; the CLI runs the same engine for scripted and batch builds.
 - **Read-only where it matters.** Game `Data`, saves, Vortex deployment data and MO2 profiles are never written. Game `Data` and the saves folder are refused as an output folder.
 
-![FollowerForge Studio in the Obsidian Gold theme: the sidebar lists the follower categories with their status, the centre shows the next recommended action and the Your followers card with Open, Rebuild, Make a follower pack and Repair buttons, and the right column shows the follower dossier](docs/images/app-hero.png)
+![FollowerForge Home in the Obsidian Gold theme: a slim rail lists the pages with a status dot each, and the centre shows the built followers as cards with Open, Rebuild and more actions, plus New follower and the rebuild, pack and repair tools](docs/images/app-hero.png)
 
-<sub>Studio workspace with the Your followers card, rendered headlessly from the 3.9.0 tree.</sub>
+<sub>Home with five built followers, rendered headlessly from the 4.0.0 tree with sample data.</sub>
 
 ![Terminal: FollowerForge.Cli writes a sample profile, builds the follower Aria Forge on the Whiterun plaza into a temp folder (NPC 000800, master Skyrim.esm, SHIP_GATE_PASS HEDR 1.71 with 11 records, ESL true, base game only), verify re-reads the plugin and prints PLUGIN OK, and list shows one follower that needs no rebuild](docs/presentation/screenshot-cli-build.png)
 
@@ -46,7 +46,7 @@ Download the Windows x64 zip from the [latest GitHub release](https://github.com
 
 1. Extract the zip **anywhere outside Skyrim `Data`**.
 2. Run `FollowerForge.exe`.
-3. Start from **Studio**. Follow the next recommended action through the seven categories.
+3. On **Home**, press **New follower** and pick a kit or start blank. **Next** walks the pages; the card on the right lists what is still missing.
 4. Press **Build follower**.
 5. Install the **generated** follower package with Vortex or MO2, enable its plugin, and deploy.
 
@@ -59,10 +59,11 @@ Recommended face workflow: [FaceForge](https://github.com/SenjuWoo/FaceForge) �
 
 ### Your followers
 
-The Studio page's **Your followers** card works on everything you have already built:
+**Home** shows everything you have already built as cards:
 
-- **Open a follower…** lists every follower you built and every saved draft. Pick one, change what
-  you want, build again. **Save draft…** in the sidebar saves without building.
+- **Open** puts a follower back into every page; **Open…** lists every follower you built and every
+  saved draft. Change what you want, build again. **Save draft…** on Review & build saves without
+  building.
 - **Rebuild followers…** rebuilds them with the current version, each into the folder it is in
   now. Followers built before 3.8.0 carry a speed multiplier of 0, a height of 0 and a 16.96x level
   multiplier; the window tells you how many of yours do when it starts.
@@ -74,18 +75,21 @@ A follower package installs its plugin and FaceGen files where the game reads th
 (build report, credits, test commands, rebuild profile) under `Data\FollowerForge\<plugin>\`, so
 two followers never conflict.
 
-### Studio
+### The window
 
-- Seven **Focus** categories and a next recommended action
-- **Expert Deck** for installed records (FormID + EditorID)
-- Guided / Expert (`Ctrl+E`). Expert opens the catalogue; it does not hide fields
-- Command palette (`Ctrl+K`); `Ctrl+0`–`Ctrl+7` jumps categories
-- Five themes. Theme, experience, and window size are stored separately from follower profiles
+- **Home**, then Identity, Look, Voice, **Story & lines**, Combat, Gear, Place and Review & build, each with a status dot
+- A live **character card**: her chips, "n of m" ready, and every missing item as a link to the control that fixes it
+- **Story & lines**: who she is, her lines grouped by the 28 triggers (search, filter, add, duplicate, delete), remarks on events with their timing, affinity and its named levels. Each line's conditions sit in a collapsed **When** section and read as one plain sentence in the list. Import/Export CSV or JSON, and **Copy authoring brief** for writing lines elsewhere and checking them with `fforge character validate`
+- **Place**: about 4,000 places with category chips and counts; hostile places stay hidden until you ask for them
+- **Review & build**: a check before building, grouped by what must be fixed, what to check and what is only information, with the fix for each
+- **Expert Deck** for installed records (FormID + EditorID); Guided / Expert (`Ctrl+E`). Expert opens the catalogue; it does not hide fields
+- Command palette (`Ctrl+K`); `Ctrl+0`–`Ctrl+8` jumps pages. Settings (gear icon) holds theme, mode, mod manager, paths and logs
+- Five themes. Theme, experience, window size and which sections are open are stored separately from follower profiles
 - Sex on Identity updates she/her or he/him. Gear lists show FormIDs so identically named items can be told apart
 
 ### Vortex and Mod Organizer 2
 
-FollowerForge auto-detects Vortex first unless MO2 is preferred. The manager control in the left sidebar can switch between them before or during indexing.
+FollowerForge auto-detects Vortex first unless MO2 is preferred. The manager switch in Settings can change between them before or during indexing.
 
 MO2 users can click **MO2 setup...** to pick the exact `ModOrganizer.ini` and profile, inspect resolved paths, save that selection, or return to automatic detection. Click **Paths...** for xVASynth and the built-mod output folder.
 

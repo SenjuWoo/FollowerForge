@@ -1,5 +1,16 @@
 # CHANGELOG — FollowerForge
 
+## [Unreleased] - 4.0.0 - the window, reworked
+- **Home is your followers.** Built followers show as cards with Open, Rebuild and a menu for Pack, Repair and Show folder; **New follower** offers the archetype kits, Blank and Open profile JSON…. A first launch shows an empty state with the same two choices.
+- **A slim rail** (Home, Identity, Look, Voice, Story & lines, Combat, Gear, Place, Review & build) with a status dot per page, and the setup line at its foot. Theme, Guided/Expert, the Vortex/MO2 switch, MO2 setup, Paths and the log folder moved into **Settings** (gear icon, top bar). The top bar shows the version from the build, the follower's name, Commands (Ctrl+K) and Settings.
+- **A live character card** beside every page: her chips, "n of m" ready, every missing item as a link to the control that fixes it, and Build. Below 1180 px it becomes a card you open from the top bar.
+- **Story & lines**, a new page for what the profile could already hold: who she is (summary, origin, wants, how she talks, story, traits, likes, dislikes, secret, tags, journal), her lines grouped and filtered by the 28 triggers with search and a count, remarks on events with their timing, and affinity with its named levels. One editor serves lines and remarks: trigger or event, the text with a warning past 150 characters, prompt, emotion, extra sentences, follow-ups, and a collapsed **When** section whose conditions read as one sentence in the list. Conditions the page cannot edit are named, never dropped. Import/Export as CSV or JSON, and **Copy authoring brief** for writing lines elsewhere.
+- **Place**: every place in the library (no 300-row cap), category chips with counts, hostile places hidden until you ask for them, a search that waits for you to stop typing, and Rescan with progress. The chosen place stays chosen while you filter.
+- **Review & build** runs the profile check before you build and groups findings by Must fix, Check and Information, each check with its fix. Build findings use the same grouping.
+- Reopening a follower keeps every value the window has no control for, including her character, lines, remarks and affinity; `UiScreenshots --roundtrip` reopens a full example, walks every page and line, and compares the saved result with the input value by value.
+- Sections remember whether they were open. The window shows before the scans finish, searches are debounced, and long lists are virtualised.
+- Removed: the old step copy, the in-sidebar settings and the dossier drawer.
+
 ## [Unreleased] - 2026-11-25 - repository presentation (no app change)
 - README rebuilt around a cover image, real terminal shots (a CLI build checked by the ship gate, and the test suite) and the existing Studio screenshot. Images live in `docs/presentation/`, which the release zip does not include.
 - The README said "download the latest release" while describing 3.9.0 features; it now says 3.8.0 is the latest release and 3.9.0 is the unreleased source tree. It also listed "one zip that contains several followers" as not done, which `pack` does, and still named 3.7.6 as GitHub Latest.
