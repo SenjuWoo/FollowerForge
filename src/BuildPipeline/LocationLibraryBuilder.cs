@@ -64,7 +64,11 @@ public sealed class LocationLibraryBuilder(ILogger log)
             };
 
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-            File.WriteAllText(outputPath, JsonSerializer.Serialize(library, Json));
+            // Written beside the target and swapped in, so a build reading the library while a scan
+            // finishes sees the old file or the new one, never half of one.
+            var temp = outputPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(library, Json));
+            File.Move(temp, outputPath, overwrite: true);
             log.Information("Location library written: {Path} ({Count} places)", outputPath, locations.Count);
             return library;
         }
