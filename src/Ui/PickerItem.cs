@@ -99,39 +99,10 @@ public sealed class KinItem(
     public override string ToString() => WizardCopy.KinRank(Pronouns, DisplayName, Relationship.Rank.ToString());
 }
 
-/// <summary>One custom line, shown as when-she-says-it followed by the words.</summary>
-public sealed class LineItem(DialogueLine line) : IPickerRow
-{
-    public DialogueLine Line { get; } = line;
-
-    private string When => Line.Trigger switch
-    {
-        DialogueTrigger.Hello => "on greeting",
-        DialogueTrigger.Goodbye => "on parting",
-        DialogueTrigger.Idle => "idle",
-        _ => $"topic “{Line.Prompt}”",
-    };
-
-    // The words come first here: when scanning a list of her lines, the line is the content and
-    // the trigger is the label.
-    public string Display => Line.Text;
-    public string? Detail => Line.Emotion == LineEmotion.Neutral
-        ? When
-        : $"{When} · {Line.Emotion.ToString().ToLowerInvariant()}";
-    public string? Badge => Line.Trigger.ToString();
-    public string BadgeKind => "dim";
-    public bool HasBadge => true;
-    public bool HasDetail => true;
-    public bool ChipGood => false;
-    public bool ChipOk => false;
-    public bool ChipWarn => false;
-    public bool ChipBad => false;
-    public bool ChipDim => true;
-
-    public override string ToString() => $"[{Detail}]   {Line.Text}";
-}
-
-/// <summary>A spawn point as the user sees it: place name, area, and how many mods trust it.</summary>
+/// <summary>
+/// A place she can wait at, as the Place page lists it: what kind of place, indoors or out, where
+/// the library learned of it, and what anyone installing her would need.
+/// </summary>
 public sealed class LocationItem(SpawnLocation location) : IPickerRow
 {
     public SpawnLocation Location { get; } = location;
@@ -141,27 +112,42 @@ public sealed class LocationItem(SpawnLocation location) : IPickerRow
 
     public string Display => Location.Display;
 
+    /// <summary>"Inn · interior · from Interesting NPCs · base game only".</summary>
     public string? Detail
     {
         get
         {
-            var proof = Location.Popularity > 1
-                ? $"{Location.Popularity} mods put an NPC here"
-                : "1 mod puts an NPC here";
-            return NeedsNothing ? $"{proof} · base game only" : $"{proof} · needs {Location.RequiredPlugin}";
+            var category = Location.Category == LocationCategory.PlayerHome ? "Player home" : Location.Category.ToString();
+            var kind = Location.Kind == LocationKind.Interior ? "interior" : "exterior";
+            var source = Location.ProvenByMods.Count switch
+            {
+                0 => Location.Source switch
+                {
+                    LocationSource.MapMarker => "map marker",
+                    LocationSource.DoorArrival => "door arrival",
+                    LocationSource.ResidentNpc => "where an NPC lives",
+                    _ => "a mod's NPC",
+                },
+                1 => "from " + Location.ProvenByMods[0],
+                2 => $"from {Location.ProvenByMods[0]}, {Location.ProvenByMods[1]}",
+                var n => $"from {Location.ProvenByMods[0]} +{n - 1} more",
+            };
+            var needs = NeedsNothing ? "base game only" : "needs " + Location.RequiredPlugin;
+            return $"{category} · {kind} · {source} · {needs}";
         }
     }
 
-    // A place that costs the downloader nothing is the one worth spotting at a glance.
-    public string? Badge => NeedsNothing ? "BASE GAME" : "NEEDS A MOD";
-    public string BadgeKind => NeedsNothing ? "good" : "dim";
+    // Hostile places are marked first: dungeons and camps are rarely where she should wait.
+    // Otherwise a place that costs the downloader nothing is the one worth spotting at a glance.
+    public string? Badge => Location.Hostile ? "HOSTILE" : NeedsNothing ? "BASE GAME" : "NEEDS A MOD";
+    public string BadgeKind => Location.Hostile ? "warn" : NeedsNothing ? "good" : "dim";
     public bool HasBadge => true;
     public bool HasDetail => true;
-    public bool ChipGood => NeedsNothing;
+    public bool ChipGood => !Location.Hostile && NeedsNothing;
     public bool ChipOk => false;
-    public bool ChipWarn => false;
+    public bool ChipWarn => Location.Hostile;
     public bool ChipBad => false;
-    public bool ChipDim => !NeedsNothing;
+    public bool ChipDim => !Location.Hostile && !NeedsNothing;
 
     public override string ToString() => $"{Display}   —   {Detail}";
 }

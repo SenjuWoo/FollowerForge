@@ -5,14 +5,6 @@ namespace FollowerForge.Ui;
 /// <summary>Every wizard sentence that names the follower. Sex changes refill these slots.</summary>
 public static class WizardCopy
 {
-    public static string StepWho(FollowerPronouns p) => p.Fill("1   Who {subject} is");
-    public static string StepLook(FollowerPronouns p) => p.Fill("2   {Possessive} look");
-    public static string StepVoice(FollowerPronouns p) => p.Fill("3   {Possessive} voice");
-    public static string StepFight(FollowerPronouns p) => p.Fill("4   How {subject} fights");
-    public static string StepWear(FollowerPronouns p) => p.Fill("5   What {subject} wears");
-    public static string StepWait(FollowerPronouns p) => p.Fill("6   Where {subject} waits");
-    public static string StepBuild(FollowerPronouns p) => p.Fill("7   Build {object}");
-
     public static string WhoTitle(FollowerPronouns p) => p.Fill("Who is {subject}?");
     public static string ProtectedOption(FollowerPronouns p) =>
         p.Fill("Protected — only you can kill {object} (recommended)");
@@ -32,11 +24,7 @@ public static class WizardCopy
 
     public static string VoiceTitle(FollowerPronouns p) => p.Fill("How does {subject} sound?");
     public static string VoicesUsable(FollowerPronouns p) => p.Fill("Voices {subject} can actually use");
-    public static string CustomLinesHint(FollowerPronouns p) =>
-        p.Fill("Write your own lines and FollowerForge speaks them in the voice you picked, with lip sync, so {subject} is not silent. These are {possessiveNoun} alone — they never change any other NPC.");
-    public static string TalkToHer(FollowerPronouns p) => p.Fill("When you talk to {object}");
     public static string WhatSheSays(FollowerPronouns p) => p.Fill("what {subject} says…");
-    public static string HerLines(FollowerPronouns p) => p.Fill("{Possessive} lines");
 
     public static string FightTitle(FollowerPronouns p) => p.Fill("How does {subject} fight?");
     public static string CloneStyle(FollowerPronouns p) =>
@@ -86,7 +74,6 @@ public static class WizardCopy
     public static string CopyAssets(FollowerPronouns p) => p.Fill("Copy {possessive} assets into my own asset hub");
 
     public static string NeedsName(FollowerPronouns p) => p.Fill("Give {object} a name first.");
-    public static string SheNeedsName(FollowerPronouns p) => p.Fill("{Subject} needs a name (step 1).");
     public static string TypeLineFirst(FollowerPronouns p) => p.Fill("Type what {subject} says first.");
     public static string AlreadyKnows(FollowerPronouns p, string name) =>
         p.Fill($"{{Subject}} already has a relationship with {name}.");

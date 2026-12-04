@@ -59,9 +59,6 @@ public sealed class WizardEnumOrderTests
     [Theory]
     [InlineData("IdleBox",
         new[] { "Leave it to the game", "Keeps to her spot", "Uses the room she is in", "Settles wherever she is" })]
-    [InlineData("LineTimeBox", new[] { "Any time", "Daytime", "At night" })]
-    [InlineData("LineEmotionBox",
-        new[] { "Neutral", "Anger", "Disgust", "Fear", "Sad", "Happy", "Surprise", "Puzzled" })]
     [InlineData("E2ACompanyBox", new[] { "Bandits", "Draugr", "Warlocks", "Beasts and creatures" })]
     [InlineData("TransformKindBox", new[] { "None", "Werewolf", "Custom race / spell" })]
     [InlineData("StatPresetBox",
@@ -69,10 +66,6 @@ public sealed class WizardEnumOrderTests
                  "Spellsword", "Restoration support", "Rogue" })]
     [InlineData("ThemeBox",
         new[] { "Obsidian Gold", "Arcane Amethyst", "Nordic Frost", "Forge Teal", "Light" })]
-    [InlineData("LineTriggerBox",
-        new[] { "When you talk to her", "As you walk away", "Idle chatter", "A topic you can pick",
-                 "A fight starts", "The fight is over", "Taunting an enemy", "Swinging a weapon",
-                 "Power attack", "Blocking a blow", "Taking a hit", "Going down", "Dying" })]
     public void ProseCombos_KeepVerifiedOrder(string comboName, string[] expected)
     {
         Assert.Equal(expected, ComboItems(comboName));

@@ -31,12 +31,13 @@ public sealed class WorkspaceLayoutTests
         foreach (var required in new[]
                  {
                      "StudioPage", "Page0", "Page1", "Page2", "Page3", "Page4", "Page5", "Page6",
-                     "DossierPanel", "DossierDrawer", "CommandPaletteOverlay", "DeckOverlay", "DeckGrid",
+                     "DossierPanel", "StoryPage", "SettingsOverlay", "CommandPaletteOverlay", "DeckOverlay", "DeckGrid",
                      "TopFollowerName", "AutosaveState", "EnvironmentState", "ExperienceButton",
                  })
             Assert.Contains(required, names);
 
-        for (var index = 0; index < 7; index++)
+        // Seven stable categories plus Story & lines.
+        for (var index = 0; index < 8; index++)
             Assert.Contains($"NavStatus{index}", names);
     }
 
