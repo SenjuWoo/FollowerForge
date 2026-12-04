@@ -228,25 +228,33 @@ public sealed class FaceGenSwapper(ILogger log)
     }
 
     /// <summary>
-    /// Shapes that draw her hair: named after a Hair head part, using the hair-tint shader, or
-    /// named like hair. Facial hair and eyebrows are not hair here.
+    /// Shapes that draw her hair: named after a Hair head part, or (when no head part claims the
+    /// shape) using the hair-tint shader or named like hair. Brows and beards use the hair-tint
+    /// shader too, so a shape named after a non-hair part or named like facial hair is not hair.
     /// </summary>
     private static HashSet<string> HairShapes(NifHeadFile head, IReadOnlyList<nifly.NiShape> shapes,
         IReadOnlyList<HeadPartSource> parts)
     {
         var hairParts = parts.Where(p => SmpHeadRepair.IsHairType(p.Type) && p.EditorId is not null)
             .Select(p => p.EditorId!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var otherParts = parts.Where(p => !SmpHeadRepair.IsHairType(p.Type) && p.EditorId is not null)
+            .Select(p => p.EditorId!).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var result = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var shape in shapes)
         {
             var name = head.ShapeName(shape);
-            if (hairParts.Contains(name) || head.IsHairTint(shape)
-                || (name.Contains("hair", StringComparison.OrdinalIgnoreCase)
-                    && !name.Contains("facial", StringComparison.OrdinalIgnoreCase)))
+            if (hairParts.Contains(name)
+                || (!otherParts.Contains(name) && !LooksLikeFaceHair(name)
+                    && (head.IsHairTint(shape) || name.Contains("hair", StringComparison.OrdinalIgnoreCase))))
                 result.Add(name);
         }
         return result;
     }
+
+    private static readonly string[] FaceHairWords = ["facial", "brow", "beard", "mustache", "moustache", "goatee", "lash"];
+
+    private static bool LooksLikeFaceHair(string shapeName) =>
+        FaceHairWords.Any(w => shapeName.Contains(w, StringComparison.OrdinalIgnoreCase));
 
     private static void ReportHairShapes(HashSet<string> hairShapes, IReadOnlyList<HeadPartSource> parts,
         List<ValidationFinding> findings)
