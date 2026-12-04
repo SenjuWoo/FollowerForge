@@ -1,16 +1,14 @@
 # FollowerForge workspace ownership
 
-- Authoritative project root: this Git working tree (`FollowerForge/FollowerForge-main` in the owner's workspace)
-- Owner: user
-- Git remote: `https://github.com/SenjuWoo/FollowerForge` (this folder is the working tree)
-- Active snapshot: `FollowerForge 3.9.0`, named by `CURRENT.txt`
-- Last full release: `FollowerForge 3.8.0` (GitHub Latest, tag `v3.8.0-beta`). 3.7.11 is a GitHub pre-release; 3.7.7 through 3.7.10 were never released
-- Policy: edit only the snapshot named by `CURRENT.txt`; keep every older snapshot immutable.
-
-The `Follower Forge 3.x.y` / `FollowerForge 3.x.y` folders at this root are the project's
-version-folder discipline and are tracked content of the Git working tree, not stray copies.
-Do not move them out of the repository. New versions get a new snapshot folder; older ones
-stay where they are for rollback.
-
-Earlier records named an older `!Skyrim AE` workspace folder as the root
-and `FollowerForge 3.7.4` as active. That path no longer exists; this file supersedes it.
+- Authoritative project root: this Git working tree.
+- Owner: the repository maintainer.
+- Git remote: `https://github.com/SenjuWoo/FollowerForge`, default branch `main`.
+- Source: one tree. `src/` (the solution), `tools/`, `docs/`. The version is in `VERSION.txt` and
+  `src/Directory.Build.props`.
+- Rollback: Git tags (`v3.9.0` is the last release before the single tree). `dist/` is ignored
+  build output.
+- The `Follower Forge 3.x.y` / `FollowerForge 3.x.y` folders are frozen copies of old releases from
+  the time the project kept one folder per version. Nothing builds from them. Do not edit them and
+  do not add new ones.
+- Read-only: the game's `Data` folder, mod-manager staging, saves, installed tools.
+- State: `STATE.md`. Plan: `PLAN.md`. Decisions: `DECISIONS.md`. Agent entry point: `AGENTS.md`.
