@@ -43,6 +43,10 @@ public class VanillaFormIdTests
     [InlineData(0x013AD2, "MaleEvenToned")]
     [InlineData(0x013176, "CombatWarrior1H")]
     [InlineData(0x01DC10, "FarmClothesOutfit01")]
+    // character journal
+    [InlineData(0x0B7E3D, "HighPolyJournal")]
+    [InlineData(0x0937A2, "VendorItemBook")]
+    [InlineData(0x0C7A54, "ITMNoteUp")]
     public void VerifiedAgainstSkyrimEsm(uint id, string editorId)
     {
         // The pairing is the documentation; this locks the digits so a typo cannot slip back in.
@@ -74,5 +78,7 @@ public class VanillaFormIdTests
         VanillaForms.NordRace.ID, VanillaForms.FemaleEvenTonedVoice.ID,
         VanillaForms.MaleEvenTonedVoice.ID, VanillaForms.CombatWarrior1HClass.ID,
         VanillaForms.FarmClothesOutfit.ID,
+        VanillaForms.HighPolyJournal.ID, VanillaForms.VendorItemBookKeyword.ID,
+        VanillaForms.ItmNoteUpSound.ID,
     ];
 }

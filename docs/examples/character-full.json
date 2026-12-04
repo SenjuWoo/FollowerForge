@@ -1,0 +1,148 @@
+{
+  "Name": "Hjalla Stormvane",
+  "PluginName": "FF_Hjalla.esp",
+  "EditorIdPrefix": "Hjalla",
+  "Female": true,
+  "Race": { "FormKey": "013746:Skyrim.esm" },
+  "VoiceType": { "FormKey": "013ADD:Skyrim.esm" },
+  "Class": { "FormKey": "013176:Skyrim.esm" },
+  "Placement": { "Cell": { "FormKey": "01A270:Skyrim.esm" } },
+
+  "Character": {
+    "Summary": "A Rift-born sellsword who trusts steel more than people.",
+    "Backstory": "I was born in Riften, in the shadow of the Honorhall orphanage, and I left the day I could lift a sword.\n\nTen years of caravan work taught me two things: every road has a bandit on it, and every bandit thinks he is the last one.",
+    "Traits": [ "dry humour", "loyal once earned", "hates being thanked" ],
+    "Likes": [ "snowstorms", "honest coin", "a quiet inn" ],
+    "Dislikes": [ "draugr", "Thieves Guild sweet talk", "being rushed" ],
+    "SpeechStyle": "Short sentences. Understates danger. Never says please.",
+    "Origin": "Riften",
+    "Motivation": "Earn enough to buy back her mother's farm.",
+    "Secret": "She once ran with the bandits she now hunts.",
+    "Tags": [ "sellsword", "nord", "rift" ],
+    "GiveJournal": true
+  },
+
+  "Dialogue": {
+    "Synthesize": false,
+    "Lines": [
+      { "Text": "Need a sword arm? I am cheaper than a funeral.", "Trigger": "Hello",
+        "Context": { "IsFollowing": false } },
+      { "Text": "Put that away before you talk to me.", "Trigger": "Hello",
+        "Context": { "PlayerWeaponDrawn": true } },
+      { "Text": "You again. Good.", "Trigger": "Hello", "Emotion": "Happy", "EmotionValue": 40,
+        "Context": { "IsFollowing": true, "RelationshipRankAtLeast": "Friend" } },
+      { "Text": "There you are. I was starting to worry. Do not tell anyone.", "Trigger": "Hello",
+        "Context": { "MinAffinity": 50 } },
+      { "Text": "Lead on.", "Trigger": "Goodbye" },
+
+      { "Text": "Riften in the rain. Smells like home and fish.", "Trigger": "Idle",
+        "Context": { "Location": { "FormKey": "018A58:Skyrim.esm" }, "Weather": "Rain", "Time": "Night" } },
+      { "Text": "Quiet. Something is down here.", "Trigger": "Idle",
+        "Context": { "LocationKeyword": { "FormKey": "0130DB:Skyrim.esm" }, "PlayerSneaking": true,
+                     "ChancePercent": 30, "CooldownHours": 2 } },
+      { "Text": "A Khajiit who pays on time. Now I have seen everything.", "Trigger": "Idle",
+        "Context": { "PlayerRace": { "FormKey": "013745:Skyrim.esm" }, "OncePerGame": true } },
+
+      { "Id": "about", "Trigger": "PlayerTopic", "Prompt": "Tell me about yourself.",
+        "FollowUps": [ "war", "home" ],
+        "Responses": [
+          { "Text": "Not much to tell. I swing, they fall." },
+          { "Text": "Ask me something real and maybe I will answer.", "Emotion": "Puzzled", "EmotionValue": 30 }
+        ] },
+      { "Id": "war", "Trigger": "PlayerTopic", "Prompt": "Did you fight in the war?",
+        "Text": "I fought for whoever paid. That is not the same as fighting in a war.",
+        "Context": { "MinAffinity": 25 } },
+      { "Trigger": "PlayerTopic", "Prompt": "Did you fight in the war?",
+        "Text": "Ask me again when I know you better.",
+        "Context": { "MaxAffinity": 24 } },
+      { "Id": "home", "Trigger": "PlayerTopic", "Prompt": "Where is home?",
+        "Text": "A farm outside Riften. It belongs to someone else now.",
+        "FollowUps": [ "war" ] },
+      { "Trigger": "PlayerTopic", "Prompt": "About the dragon at the watchtower...",
+        "Text": "I have seen a dragon die. I would like to never see one live again.",
+        "Context": { "QuestStageDone": { "Quest": { "FormKey": "02610C:Skyrim.esm" }, "Stage": 160 },
+                     "OncePerGame": true } },
+      { "Trigger": "PlayerTopic", "Prompt": "Dragonborn, they call me.",
+        "Text": "They call me a lot of things too. Most of them are true.",
+        "Context": { "QuestCompleted": { "FormKey": "0D0800:Skyrim.esm" }, "PlayerIsFemale": true } },
+
+      { "Text": "Here they come!", "Trigger": "EnteringCombat" },
+      { "Text": "Not today.", "Trigger": "Flee", "Context": { "FollowerHealthBelowPercent": 25 } },
+      { "Text": "Back off!", "Trigger": "Bash" },
+      { "Text": "Did you hear that?", "Trigger": "NormalToAlert" },
+      { "Text": "Come out, coward.", "Trigger": "AlertIdle" },
+      { "Text": "There!", "Trigger": "AlertToCombat" },
+      { "Text": "Must have been the wind.", "Trigger": "AlertToNormal" },
+      { "Text": "Where did it go?", "Trigger": "LostIdle" },
+      { "Text": "It ran. Keep your eyes open.", "Trigger": "CombatToLost" },
+      { "Text": "Found you!", "Trigger": "LostToCombat" },
+      { "Text": "Gone. Good riddance.", "Trigger": "LostToNormal" },
+      { "Text": "No! Bastards!", "Trigger": "DetectFriendDie" },
+      { "Text": "Someone is fighting over there.", "Trigger": "ObserveCombat" },
+      { "Text": "That one has been dead a while.", "Trigger": "NoticeCorpse" },
+      { "Text": "Gods. Warn me next time you do that.", "Trigger": "PlayerShout" },
+      { "Text": "Careful where you point that.", "Trigger": "PlayerInIronSights" },
+      { "Text": "Is that all you have?", "Trigger": "Taunt" },
+      { "Text": "Gah!", "Trigger": "Hurt", "Context": { "PlayerHealthBelowPercent": 30, "InCombat": true } },
+      { "Text": "Help me up...", "Trigger": "Bleedout" }
+    ]
+  },
+
+  "Commentary": {
+    "AmbientIntervalMinutes": 180,
+    "CooldownSeconds": 120,
+    "PlayerLowHealthPercent": 30,
+    "MaxDistance": 2048,
+    "Lines": [
+      { "Event": "LocationEntered", "Text": "Ale first. Then whatever you dragged me here for.",
+        "Context": { "LocationKeyword": { "FormKey": "01CB87:Skyrim.esm" } } },
+      { "Event": "LocationEntered", "Text": "Cities. Too many hands near my purse.",
+        "Context": { "LocationKeyword": { "FormKey": "013168:Skyrim.esm" } } },
+      { "Event": "LocationDiscoveredFirstTime", "Text": "Draugr. Of course it is draugr.",
+        "Emotion": "Disgust", "EmotionValue": 60,
+        "Context": { "LocationKeyword": { "FormKey": "0130E2:Skyrim.esm" } } },
+      { "Event": "LocationDiscoveredFirstTime", "Text": "Never been here. Let us keep it that way after today.",
+        "Context": { "ChancePercent": 50 } },
+      { "Event": "FastTravelArrived", "Text": "My feet say we walked. My head says we did not." },
+      { "Event": "PlayerSleepEnded", "Text": "You snore. Just so you know." },
+      { "Event": "PlayerLevelUp", "Text": "You are getting better. Do not let it go to your head." },
+      { "Event": "CombatWon", "Text": "That all of them?" },
+      { "Event": "CombatWon", "Text": "Next time, let me take the big one.",
+        "Context": { "MinAffinity": 50 } },
+      { "Event": "PlayerLowHealth", "Text": "You are bleeding everywhere. Drink something!",
+        "Emotion": "Fear", "EmotionValue": 70 },
+      { "Event": "Ambient", "Text": "Snow. Finally some proper weather.",
+        "Context": { "Weather": "Snow" } },
+      { "Event": "Ambient", "Text": "My mother would have liked you. She liked strays.",
+        "Context": { "MinAffinity": 80, "OncePerGame": true } },
+      { "Event": "DawnBroke", "Text": "Sun is up. Let us not waste it." },
+      { "Event": "NightFell", "Text": "Dark already. Stay close." },
+      { "Event": "AffinityRankUp", "Text": "You know... you are not the worst company.",
+        "Context": { "MaxAffinity": 49 } },
+      { "Event": "AffinityRankUp",
+        "Responses": [
+          { "Text": "I do not say this often." },
+          { "Text": "I am glad it was you who found me.", "Emotion": "Happy", "EmotionValue": 50 }
+        ],
+        "Context": { "MinAffinity": 50 } },
+      { "Event": "Recruited", "Text": "Fine. Point me at something." },
+      { "Event": "Dismissed", "Text": "You know where to find me." }
+    ]
+  },
+
+  "Affinity": {
+    "Enabled": true,
+    "Start": 10,
+    "Max": 100,
+    "PerCombatWon": 1,
+    "PerDayTogether": 2,
+    "PerLevelUp": 3,
+    "PerLocationDiscovered": 1,
+    "Thresholds": [
+      { "Name": "Stranger", "Rank": 0 },
+      { "Name": "Companion", "Rank": 25 },
+      { "Name": "Trusted", "Rank": 50 },
+      { "Name": "Devoted", "Rank": 80 }
+    ]
+  }
+}

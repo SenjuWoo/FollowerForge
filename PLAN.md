@@ -15,9 +15,9 @@ commit and exit code), `blocked`.
 | E2 | Exported heads: undo Faster HDT-SMP's runtime bone renames so SMP hair and SMP heads work on the follower | pending | R1 | cmd:`dotnet test src/Tests --filter FaceGen` | - |
 | E3 | Hair colour: write the preset's hair colour so the head and record agree; report hair texture paths that do not resolve | pending | R1 | cmd:`dotnet test src/Tests --filter Hair` | - |
 | E4 | Dependencies current (Avalonia 12.2.x, Serilog, xunit); closes Dependabot PR 12 | pending | R1 | cmd:`dotnet list src/FollowerForge.slnx package --outdated` | - |
-| C1 | Character depth in the profile: story, traits, conditional lines (place, time, weather, state, affinity, quest), dialogue trees, more trigger subtypes | pending | R1 | cmd:`dotnet test src/Tests --filter Dialogue` | - |
-| C2 | Event commentary and affinity script (location change, fast travel, sleep, level, combat won, low health), compiled `.pex` shipped as a resource | pending | C1 | cmd:`dotnet test src/Tests --filter Commentary` | - |
-| C3 | Backstory book in her inventory | pending | C1 | cmd:`dotnet test src/Tests --filter Book` | - |
+| C1 | Character depth in the profile: story, traits, conditional lines (place, time, weather, state, affinity, quest), dialogue trees, more trigger subtypes | complete | R1 | cmd:`dotnet test src/Tests --filter Dialogue` | cmd @ 9b3109b exit=0, 37 passed; e2e CLI build of docs/examples/character-full.json: BUILD OK; in-game behaviour not yet observed |
+| C2 | Event commentary and affinity script (location change, fast travel, sleep, level, combat won, low health), compiled `.pex` shipped as a resource | complete | C1 | cmd:`dotnet test src/Tests --filter Commentary` | cmd @ 9b3109b exit=0, 4 passed; FF_Commentary.pex compiled by the CK Papyrus compiler, 0 errors; in-game behaviour not yet observed |
+| C3 | Backstory book in her inventory | complete | C1 | cmd:`dotnet test src/Tests --filter Book` | cmd @ 9b3109b exit=0, 13 passed |
 | A1 | CLI: `--json` on every command, stable exit codes, `--help`, errors that show a working call, `doctor`, `schema`, `verify` | pending | C1 | cmd:`fforge doctor --json` | - |
 | A2 | AI authoring: `character new/validate/apply`, catalogue queries in JSON, `AGENTS.md` + a lean skill | pending | A1 | cmd:`fforge character validate --file sample.json --json` | - |
 | U1 | Window rework: library home, slim navigation, live character card, story and lines editor, settings out of the sidebar | pending | C1, E1 | file:`tools/UiScreenshots/shots/*.png` reviewed | - |

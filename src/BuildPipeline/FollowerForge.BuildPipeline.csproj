@@ -29,6 +29,8 @@
     <EmbeddedResource Include="Resources\FF_RandomSpawn.psc" />
     <EmbeddedResource Include="Resources\FF_Summon.pex" />
     <EmbeddedResource Include="Resources\FF_Summon.psc" />
+    <EmbeddedResource Include="Resources\FF_Commentary.pex" />
+    <EmbeddedResource Include="Resources\FF_Commentary.psc" />
   </ItemGroup>
 
 </Project>
