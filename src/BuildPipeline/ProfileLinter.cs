@@ -296,6 +296,8 @@ public sealed class ProfileLinter(CatalogDb? catalog, LocationLibrary? locations
                 continue;
             }
             if (catalog is null) continue;
+            // Record types the catalogue does not index (quests, worldspaces) cannot be looked up.
+            if (types is { Count: 0 }) continue;
 
             var formKey = $"{id}:{plugin}";
             var record = catalog.GetRecord(formKey)
@@ -343,7 +345,11 @@ public sealed class ProfileLinter(CatalogDb? catalog, LocationLibrary? locations
         {
             var type = line.Value.GetType();
             var text = (string?)Member(type, "Text")!.Property.GetValue(line.Value);
-            if (string.IsNullOrWhiteSpace(text))
+            // A line may carry its words in Responses (several spoken parts) instead of Text.
+            var hasResponses = Member(type, "Responses")?.Property.GetValue(line.Value) is IEnumerable parts
+                               && parts.Cast<object>().Any();
+            if (string.IsNullOrWhiteSpace(text) && hasResponses) { }
+            else if (string.IsNullOrWhiteSpace(text))
                 failures.Add(new ProfileIssue(line.Pointer + "/Text", "line-empty", "This line has no text.",
                     "Write what she says, or delete the line."));
             else if (text.Length > MaxLineLength)
