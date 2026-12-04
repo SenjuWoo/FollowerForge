@@ -1,6 +1,5 @@
 # FollowerForge 3.6.0 UI Redesign Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Replace the seven-step wizard with the approved Studio, Focus Card, and Expert Deck workspace while preserving every 3.5.0 follower-profile and build contract.
 

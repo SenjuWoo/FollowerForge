@@ -1,6 +1,5 @@
 # FollowerForge 3.2.7 MO2 Instance and Profile Override Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make MO2 indexing deterministic for portable, global, and custom-path installations by adding a validated GUI instance/profile override while preserving automatic discovery, CLI overrides, and Vortex behavior.
 
