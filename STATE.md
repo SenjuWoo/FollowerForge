@@ -9,8 +9,10 @@ correct on any load order, fast, and easy for the next maintainer to continue.
 ## Version
 
 - Current: 4.0.0 (`VERSION.txt`, `src/Directory.Build.props`).
-- Last good release: see `gh release view --json tagName,publishedAt`; before 4.0.0 it was 3.9.0
-  (tag `v3.9.0`). Rollback is the previous Git tag.
+- Last good release: 4.0.0 (tag `v4.0.0`, commit 6f9c062, released 2026-12-04; zip sha256
+  07f9205e99c3b833e48997bedd0c8680116f06e9a4763eddd9873127de9ad25d). Rollback: tag `v3.9.0`.
+- Not uploaded to the mod page yet: that upload is the owner's. Text is ready in
+  `docs/nexus/NEXUS-CHANGELOG-4.0.0.txt` and `docs/nexus/NEXUS-REPLIES-4.0.0.md`.
 
 ## Build, check, run
 
@@ -53,6 +55,12 @@ fire, and that a follow-up prompt appears. Record the result in `docs/STATUS.md`
 - Nothing in 4.0.0 has been seen in game (list in `docs/STATUS.md`, "Not claimed").
 - The 30 frozen `Follower Forge 3.x` / `FollowerForge 3.x` folders are still tracked; removing them
   from the tree waits for the owner's agreement. Old release zips: `prune_backups.py` report first.
+- The profile check before a command-line build uses the catalogue, so an out-of-date catalogue
+  can stop a build of a follower that uses a newly installed mod; `fforge index` fixes it.
+- `batch` reads profiles before the check, so it does not report misspelt property names.
+- Adding character features to an existing follower moves her dialogue FormIDs (character records
+  are allocated first), so say-once lines can repeat once after such a rebuild.
+- `LICENSE` names an older account handle as the copyright holder; changing it is the owner's call.
 - Build findings carry no fix text (`ValidationFinding` has no fix field); only the pre-build
   profile check does.
 - Commentary: a location remark is skipped if she loads more than about 3 seconds after the
@@ -65,4 +73,9 @@ fire, and that a follow-up prompt appears. Record the result in `docs/STATUS.md`
 
 ## Inbox handled for 4.0.0
 
-Recorded after the release: issue 2 (hair), Dependabot pull request 12 (Avalonia).
+- Issue 2 (hair): answered with what 4.0.0 changes and what to post if it persists; left open
+  until someone confirms in game.
+- Dependabot pull request 12 (Avalonia 12.2.0): closed by Dependabot once 12.2.1 landed.
+- Dependabot pull requests 16, 18, 19, 21: closed with the reason (they targeted the frozen
+  3.9.0 folder; the live tree already has those versions).
+- Alerts on 6f9c062: 0 Dependabot, 0 code scanning, 0 secret scanning.

@@ -22,7 +22,7 @@ commit and exit code), `blocked`.
 | A2 | AI authoring: `character new/validate/apply`, catalogue queries in JSON, `AGENTS.md` + a lean skill | complete | A1 | cmd:`fforge character validate --file sample.json --json` | cmd:`tools/Verify.ps1` @ 911ab60 exit=0, 859/859 |
 | U1 | Window rework: library home, slim navigation, live character card, story and lines editor, settings out of the sidebar | complete | C1, E1 | file:`tools/UiScreenshots/shots/*.png` reviewed | cmd:`tools/Verify.ps1` @ 0a0e580 exit=0, 864/864; `UiScreenshots --roundtrip docs/examples/character-full.json` exit=0, no loss after open and after walking 9 pages and 51 lines; 25 shots, 3 review rounds; not clicked through by a person |
 | P1 | Reproducible publish: checksums, manifest, build receipt | complete | A1, U1 | cmd:`Publish-FollowerForge.ps1` twice, same hash | cmd:`Publish-FollowerForge.ps1 -SkipTests` x2 @ cdab15e (+ the script change committed in eb4fbae) exit=0, sha256 923f98c6... both runs |
-| P2 | Docs, changelog, STATE, release v4.0.0, issue and PR replies | pending | all | cmd:`gh release view v4.0.0` | - |
+| P2 | Docs, changelog, STATE, release v4.0.0, issue and PR replies | complete | all | cmd:`gh release view v4.0.0` | cmd:`tools/Verify.ps1` @ 6f9c062 exit=0, 897/897; CI and all checks green on 6f9c062; 0 open alerts; release v4.0.0 published; downloaded zip sha256 07f9205e... equals the local build (built twice, same hash); extracted zip: `doctor --json` exit=0, window stayed up 12 s |
 
 ## Decisions
 
