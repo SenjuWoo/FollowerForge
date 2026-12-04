@@ -337,7 +337,7 @@ public sealed class CharacterDepthTests : IDisposable
                     new DialogueLine { Id = "a", Trigger = DialogueTrigger.PlayerTopic, Prompt = "A", Text = "A.", FollowUps = ["b"] },
                     new DialogueLine { Id = "b", Trigger = DialogueTrigger.PlayerTopic, Prompt = "B", Text = "B.", FollowUps = ["a"] },
                     new DialogueLine { Trigger = DialogueTrigger.PlayerTopic, Text = "No prompt." },
-                    new DialogueLine { Trigger = DialogueTrigger.Idle, Text = new string('x', 151) },
+                    new DialogueLine { Trigger = DialogueTrigger.Idle, Text = new string('x', 151), FollowUps = ["missing"] },
                 ],
             },
         };
@@ -345,6 +345,7 @@ public sealed class CharacterDepthTests : IDisposable
         CharacterValidator.Lint(profile, report);
         var codes = report.Findings.Select(f => f.Code).ToList();
 
+        Assert.Single(codes, c => c == "DIALOGUE_FOLLOWUP_OUTSIDE_CONVERSATION");
         Assert.Contains("DIALOGUE_FOLLOWUP_UNKNOWN", codes);
         Assert.Equal(2, codes.Count(c => c == "DIALOGUE_FOLLOWUP_UNREACHABLE"));
         Assert.Contains("DIALOGUE_TOPIC_NO_PROMPT", codes);
