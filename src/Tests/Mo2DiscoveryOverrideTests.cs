@@ -157,13 +157,13 @@ public sealed class Mo2DiscoveryOverrideTests : IDisposable
     [Fact]
     public void Cli_ExposesAndPassesMo2ProfileOverride()
     {
-        var program = ReadSource("Cli", "Program.cs");
+        // The CLI is table-driven: the option is declared once in the command table and every
+        // game-reading command passes it through CommandContext.DiscoverEnvironment.
+        var table = ReadSource("Cli", Path.Combine("Core", "CommandTable.cs"));
+        var context = ReadSource("Cli", Path.Combine("Core", "CommandContext.cs"));
 
-        Assert.Contains("--mo2-profile NAME", program, StringComparison.Ordinal);
-        Assert.Contains(
-            "mo2ProfileOverride: opts.GetValueOrDefault(\"mo2-profile\")",
-            program,
-            StringComparison.Ordinal);
+        Assert.Contains("new(\"mo2-profile\", \"NAME\"", table, StringComparison.Ordinal);
+        Assert.Contains("mo2ProfileOverride: Get(\"mo2-profile\")", context, StringComparison.Ordinal);
     }
 
     private Fixture CreateFixture(string selectedProfile, IReadOnlyList<string> profiles)
