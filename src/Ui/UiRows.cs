@@ -42,16 +42,30 @@ public sealed class FindingRow(ValidationSeverity severity, string code, string 
         new(severity, issue.Code, issue.Message, issue.Fix, issue.Path);
 }
 
-/// <summary>A dialogue or commentary line as the Story page lists it. Holds the record, never a copy.</summary>
+/// <summary>
+/// A dialogue or commentary line as the Story page lists it. It points at the line by position;
+/// the line itself stays in the window's list, in the order it was loaded. The row repaints in
+/// place while the line is edited, so typing never rebuilds the list or loses the selection.
+/// </summary>
 public sealed class LineRow(int index, string chip, string text, string conditions, bool tooLong)
+    : System.ComponentModel.INotifyPropertyChanged
 {
-    /// <summary>Position in the underlying list, which stays in the order it was loaded.</summary>
+    public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
+
+    /// <summary>Position in the underlying list.</summary>
     public int Index { get; } = index;
-    public string Chip { get; } = chip;
-    public string Text { get; } = text;
-    public string Conditions { get; } = conditions;
+    public string Chip { get; private set; } = chip;
+    public string Text { get; private set; } = text;
+    public string Conditions { get; private set; } = conditions;
     public bool HasConditions => Conditions.Length > 0;
-    public bool TooLong { get; } = tooLong;
+    public bool TooLong { get; private set; } = tooLong;
+
+    public void Update(string chip, string text, string conditions, bool tooLong)
+    {
+        (Chip, Text, Conditions, TooLong) = (chip, text, conditions, tooLong);
+        foreach (var name in new[] { nameof(Chip), nameof(Text), nameof(Conditions), nameof(HasConditions), nameof(TooLong) })
+            PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(name));
+    }
 }
 
 /// <summary>An unmet requirement on the character card; clicking it jumps to the control that fixes it.</summary>

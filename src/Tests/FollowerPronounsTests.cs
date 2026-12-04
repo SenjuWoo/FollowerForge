@@ -11,7 +11,7 @@ public sealed class FollowerPronounsTests
         var p = FollowerPronouns.Female;
         Assert.Equal("Who is she?", WizardCopy.WhoTitle(p));
         Assert.Equal("Protected — only you can kill her (recommended)", WizardCopy.ProtectedOption(p));
-        Assert.Equal("2   Her look", WizardCopy.StepLook(p));
+        Assert.Equal("Her people", WizardCopy.KinPeople(p));
         Assert.Equal("These are hers alone", p.Fill("These are {possessiveNoun} alone"));
     }
 
@@ -21,7 +21,7 @@ public sealed class FollowerPronounsTests
         var p = FollowerPronouns.Male;
         Assert.Equal("Who is he?", WizardCopy.WhoTitle(p));
         Assert.Equal("Protected — only you can kill him (recommended)", WizardCopy.ProtectedOption(p));
-        Assert.Equal("2   His look", WizardCopy.StepLook(p));
+        Assert.Equal("His people", WizardCopy.KinPeople(p));
         Assert.Equal("Copy it into his plugin so I can tweak it later (never edits the original)",
             WizardCopy.CloneStyle(p));
         Assert.Equal("These are his alone", p.Fill("These are {possessiveNoun} alone"));
