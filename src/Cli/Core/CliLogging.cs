@@ -9,9 +9,9 @@ namespace FollowerForge.Cli.Core;
 /// The CLI logger. Creating it costs nothing: the file (and the log directory) is only opened on
 /// the first event, so `--help`, `capabilities`, `schema` and usage errors never touch the disk.
 ///
-/// Human mode keeps today's behaviour (log lines on stdout beside the results, as scripts already
-/// see them). JSON mode writes the log file only, so stdout carries exactly one JSON document and
-/// stderr stays empty.
+/// Human mode shows log lines on stderr, so stdout carries only the command's result and can be
+/// piped or parsed. JSON mode writes the log file only, so stdout carries exactly one JSON document
+/// and stderr stays empty.
 /// </summary>
 public static class CliLogging
 {
@@ -26,8 +26,8 @@ public static class CliLogging
     /// <summary>Today's file of the daily rolling log (Serilog appends the date to "fforge-.log").</summary>
     public static string CurrentLogFile => Path.Combine(LogDirectory, $"fforge-{DateTime.Now:yyyyMMdd}.log");
 
-    /// <param name="humanOut">Where human-mode log lines go; null in JSON mode.</param>
-    /// <param name="useSystemConsole">True when <paramref name="humanOut"/> is the process console (keeps colours).</param>
+    /// <param name="humanOut">Where human-mode log lines go (stderr); null in JSON mode.</param>
+    /// <param name="useSystemConsole">True when <paramref name="humanOut"/> is the process's stderr (keeps colours).</param>
     public static Logger Create(TextWriter? humanOut, bool useSystemConsole) =>
         new LoggerConfiguration()
             .MinimumLevel.Information()
@@ -64,7 +64,8 @@ public static class CliLogging
                 config.WriteTo.Logger(lc =>
                 {
                     lc.Filter.ByExcluding(e => e.Properties.ContainsKey(FileOnlyProperty));
-                    if (useSystemConsole) lc.WriteTo.Console(outputTemplate: OutputTemplate);
+                    if (useSystemConsole)
+                        lc.WriteTo.Console(outputTemplate: OutputTemplate, standardErrorFromLevel: LogEventLevel.Verbose);
                     else lc.WriteTo.Sink(new WriterSink(humanOut));
                 });
             }

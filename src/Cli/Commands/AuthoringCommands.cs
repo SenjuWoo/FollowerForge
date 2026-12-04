@@ -99,20 +99,8 @@ public static class AuthoringCommands
         var catalog = ctx.TryOpenCatalogue();
         try
         {
-            LocationLibrary? library = null;
-            var libraryPath = ctx.Get("library") ?? LocationLibraryBuilder.DefaultPath;
-            try
-            {
-                library = LocationLibraryBuilder.Load(libraryPath);
-            }
-            catch (JsonException)
-            {
-                ctx.Findings.Add(new CliFinding("warning", "location-library-unreadable",
-                    $"The location library at {libraryPath} cannot be read; run 'fforge locations --scan'."));
-            }
-            var voices = new VoiceModelCatalog(ctx.Get("xvasynth"));
-
-            var report = new ProfileLinter(catalog, library, voices).Lint(json);
+            // Unknown property names fail here: a typo would otherwise drop its value silently.
+            var report = Profiles.Lint(ctx, json, catalog, unknownPropertiesFail: true, out var library, out var voices);
             if (report.NeedsCatalogue)
                 throw ctx.MissingCatalogue(ctx.DbPath, "the profile uses edid: references");
 
@@ -139,8 +127,9 @@ public static class AuthoringCommands
             ctx.Data = new ValidateData(Path.GetFullPath(file), report.Valid, catalog is not null, library is not null,
                 voices.Installed, report.Failures, report.Warnings, report.Resolved);
             if (report.Valid) return ExitCodes.Ok;
+            // The report above is the result (stdout); the verdict goes to stderr as an error block.
             var first = report.Failures[0];
-            return ctx.Fail(ExitCodes.GateFailed, "validation-failed",
+            throw new CliException(ExitCodes.GateFailed, "validation-failed",
                 $"{report.Failures.Count} problem(s); first at {Pointer(first.Path)}: {first.Message}", first.Fix,
                 $"fforge character validate --file {(file.Contains(' ') ? $"\"{file}\"" : file)} --json");
         }

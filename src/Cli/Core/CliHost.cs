@@ -142,8 +142,8 @@ public static class CliHost
 
         var parsed = ArgParser.Parse(resolution.Rest, spec);
         state.Context = new CommandContext(spec, parsed, json, pretty, stdout, stderr, () =>
-            state.Logger ??= CliLogging.Create(json ? null : stdout,
-                useSystemConsole: processEntry && ReferenceEquals(stdout, Console.Out)));
+            state.Logger ??= CliLogging.Create(json ? null : stderr,
+                useSystemConsole: processEntry && ReferenceEquals(stderr, Console.Error)));
         // Engine code that logs through the static logger must land in the same sinks. Creating the
         // logger is free; the log file only opens on the first event.
         if (processEntry) Log.Logger = state.Context.Log;

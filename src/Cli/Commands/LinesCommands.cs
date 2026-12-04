@@ -22,7 +22,8 @@ public sealed record LinesImportData(
     bool Appended,
     int Imported,
     int Total,
-    IReadOnlyList<string> IgnoredColumns);
+    IReadOnlyList<string> IgnoredColumns,
+    string? Backup);
 
 /// <summary>lines export / lines import: dialogue as a flat table for spreadsheets and bulk authoring.</summary>
 public static class LinesCommands
@@ -76,6 +77,14 @@ public static class LinesCommands
                 "Export one to see the shape: fforge lines export --file <profile> --format json", null);
         }
 
+        // An empty table almost always means a wrong file, a lost header or a failed export; taking
+        // it at its word would wipe every line.
+        if (rows.Count == 0 && !ctx.Has("allow-empty"))
+            throw CliException.Usage("table-empty",
+                $"{from} has no rows below the header, so importing it would {(ctx.Has("append") ? "add nothing" : "remove every line")}. Nothing was written.",
+                "Check the file (one row per line, under a header row). To clear the lines on purpose, add --allow-empty.",
+                $"fforge lines import --file {Quote(file)} --from {Quote(from)} --allow-empty");
+
         var problems = new List<DialogueTableProblem>();
         var ignored = new List<string>();
         var updated = DialogueTable.Import(profile, list, rows, ctx.Has("append"), problems, ignored);
@@ -85,24 +94,36 @@ public static class LinesCommands
         {
             foreach (var p in problems)
             {
-                ctx.Err.WriteLine($"row {p.Row}, {p.Column}: {p.Message}");
-                ctx.Findings.Add(new CliFinding("error", "row-invalid", p.Message, $"row {p.Row}/{p.Column}"));
+                ctx.Err.WriteLine($"row {p.Row}, {p.Column}: {p.Message}" + (p.Fix is null ? "" : $" {p.Fix}"));
+                ctx.Findings.Add(new CliFinding("error", p.Code, p.Fix is null ? p.Message : $"{p.Message} {p.Fix}", $"row {p.Row}/{p.Column}"));
             }
             var first = problems[0];
             throw new CliException(ExitCodes.GateFailed, "rows-invalid",
                 $"{problems.Count} problem(s) in {from}; first at row {first.Row}, column {first.Column}: {first.Message}",
-                "Nothing was written. Fix those cells and import again (rows are numbered from 1 below the header).",
+                (first.Fix is null ? "" : first.Fix + " ")
+                + "Nothing was written. Fix those cells and import again (rows are numbered from 1 below the header).",
                 null, new { problems });
         }
 
+        // Overwriting the profile in place keeps the previous version beside it, so a wrong table
+        // costs one rename instead of the lines.
+        string? backup = null;
+        if (Path.GetFullPath(output).Equals(Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase))
+        {
+            backup = file + ".bak";
+            File.Copy(file, backup, overwrite: true);
+        }
         ProfileIo.Save(output, updated);
         var total = DialogueTable.Export(updated, list, out _).Count;
-        foreach (var column in ignored) ctx.Out.WriteLine($"WARNING: column '{column}' is not a field of a line; ignored.");
+        foreach (var column in ignored) ctx.Err.WriteLine($"warning: column '{column}' is not a field of a line; ignored.");
         ctx.Out.WriteLine($"Imported {rows.Count} line(s) from {from} into {output} ({total} line(s) in {list}).");
+        if (backup is not null) ctx.Out.WriteLine($"Previous version: {backup}");
         ctx.Data = new LinesImportData(Path.GetFullPath(file), Path.GetFullPath(from), Path.GetFullPath(output), list,
-            ctx.Has("append"), rows.Count, total, ignored);
+            ctx.Has("append"), rows.Count, total, ignored, backup is null ? null : Path.GetFullPath(backup));
         return ExitCodes.Ok;
     }
+
+    private static string Quote(string s) => s.Contains(' ') ? $"\"{s}\"" : s;
 
     private static string ListPointer(CommandContext ctx)
     {

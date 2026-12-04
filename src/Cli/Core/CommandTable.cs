@@ -45,8 +45,8 @@ public static class CommandTable
     [
         Ok,
         X(ExitCodes.MissingPrerequisite, "No game setup, or edid: references without a catalogue."),
-        X(ExitCodes.BuildFailed, "Validation failed; nothing was published."),
-        X(ExitCodes.GateFailed, "An edid: reference did not resolve, or --verify-deterministic found a difference."),
+        X(ExitCodes.BuildFailed, "The build ran and failed its checks, or stopped on a file it could not write; nothing was published."),
+        X(ExitCodes.GateFailed, "The profile failed the character validate checks (nothing was built), or --verify-deterministic found a difference."),
     ];
 
     public static readonly IReadOnlyList<CommandSpec> All =
@@ -147,12 +147,14 @@ public static class CommandTable
         {
             Name = "lines import", Area = "Authoring", Handler = LinesCommands.Import,
             Summary = "Replace (or --append to) a profile's lines from a CSV or JSON table.",
+            Details = "Overwriting --file in place keeps the previous version as <file>.bak. A table with no rows is refused (exit 2) unless --allow-empty.",
             Options =
             [
                 new("file", "FILE", "The profile JSON to update.", Required: true),
                 new("from", "FILE", "The table (.csv or .json).", Required: true),
-                new("out", "FILE", "Write the updated profile here (default: overwrite --file)."),
+                new("out", "FILE", "Write the updated profile here (default: overwrite --file, keeping <file>.bak)."),
                 OptionSpec.Flag("append", "Keep the existing lines and add these after them."),
+                OptionSpec.Flag("allow-empty", "Accept a table with no rows (removes every line unless --append)."),
                 new("format", "csv|json", "Table format (default from --from's extension)."),
                 new("list", "POINTER", "Which list of lines (default /Dialogue/Lines)."),
             ],
@@ -173,7 +175,7 @@ public static class CommandTable
         {
             Name = "build", Area = "Build", Handler = BuildCommands.Build, NeedsGame = true,
             Summary = "Compile, validate and publish a follower from a profile.",
-            Details = "Resolves edid: references through the catalogue first.",
+            Details = "Runs the character validate checks first (unknown property names only warn) and resolves edid: references through the catalogue.",
             Options = BuildOptions,
             Examples = ["fforge build --profile aria.json --zip", "fforge build --profile aria.json --json"],
             ExitCodes = BuildCodes,
@@ -186,7 +188,7 @@ public static class CommandTable
                 new OptionSpec("out", "DIR", "Workspace folder."), Db, Env),
             Examples = ["fforge batch --profiles .\\followers"],
             ExitCodes = [Ok, X(ExitCodes.MissingPrerequisite, "No profiles found, no game setup, or edid: without a catalogue."),
-                X(ExitCodes.BuildFailed, "At least one follower failed."), X(ExitCodes.GateFailed, "An edid: reference did not resolve.")],
+                X(ExitCodes.BuildFailed, "At least one follower failed."), X(ExitCodes.GateFailed, "A profile failed the character validate checks; nothing was built.")],
         },
         new()
         {
