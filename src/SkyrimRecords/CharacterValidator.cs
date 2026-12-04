@@ -42,6 +42,14 @@ public static class CharacterValidator
             if (line.Trigger == DialogueTrigger.PlayerTopic && string.IsNullOrWhiteSpace(line.Prompt))
                 report.Add(ValidationSeverity.Warning, "DIALOGUE_TOPIC_NO_PROMPT",
                     $"{name} is a player topic without a prompt, so there is nothing to click; it is left out.");
+            // Skyrim.esm links follow-ups from 4,226 player-topic INFOs and 6 greetings, and from
+            // no idle or combat line: those are said outside a conversation, so the player has no
+            // menu for the prompts to appear in.
+            if (line.FollowUps.Count > 0
+                && line.Trigger is not (DialogueTrigger.PlayerTopic or DialogueTrigger.Hello))
+                report.Add(ValidationSeverity.Warning, "DIALOGUE_FOLLOWUP_OUTSIDE_CONVERSATION",
+                    $"{name} has follow-ups but is a {line.Trigger} line, said outside a conversation; "
+                    + "the follow-up prompts will most likely never show. Use a Hello or player-topic line.");
         }
 
         var commentary = profile.Commentary.Lines;

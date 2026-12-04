@@ -77,6 +77,11 @@ the INFO's link list (TCLT) names the follow-up topics, the follow-up topic join
 conversation that reaches it, and a line with follow-ups does not end the conversation (no
 Goodbye flag), so the next prompts can show. Only one line of a topic needs the `Id`.
 
+Put follow-ups on player-topic lines, or on a `Hello` line to open a conversation with prompts.
+That is where Skyrim.esm uses them: 4,226 player-topic INFOs and 6 greetings link follow-ups,
+and no idle or combat line does. Follow-ups on any other trigger are written but warned about
+(`DIALOGUE_FOLLOWUP_OUTSIDE_CONVERSATION`), because there is no open menu for the prompts.
+
 ```json
 { "Id": "about", "Trigger": "PlayerTopic", "Prompt": "Tell me about yourself.",
   "FollowUps": [ "war", "home" ],
@@ -228,6 +233,7 @@ dialogue, so adding or removing a line never moves them.
 | `DIALOGUE_FOLLOWUP_UNKNOWN` | warning | a follow-up names an id no line has |
 | `DIALOGUE_FOLLOWUP_NOT_A_TOPIC` | warning | a follow-up points at something that is not a player topic with a prompt |
 | `DIALOGUE_FOLLOWUP_UNREACHABLE` | warning | a follow-up is reachable only from follow-ups nothing starts |
+| `DIALOGUE_FOLLOWUP_OUTSIDE_CONVERSATION` | warning | follow-ups on a line that is neither a player topic nor a greeting |
 | `AFFINITY_OFF_BUT_USED` | warning | lines read affinity but affinity is off |
 | `AFFINITY_RANKUP_WITHOUT_AFFINITY` | warning | rank-up lines with affinity off |
 | `AFFINITY_MAX_CAPPED` | warning | `Max` above 100 |

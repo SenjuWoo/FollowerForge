@@ -110,8 +110,12 @@ Function Setup()
 		lastHour = HourNow()
 	EndIf
 	; The real-time clock restarts at every game launch, so a remembered time from an earlier
-	; session would block every remark until the clock caught up.
+	; session would block every remark (and every pending event) until the clock caught up.
 	lastSpoke = -100000.0
+	pendingSince = -100000.0
+	If inFight
+		fightStart = Utility.GetCurrentRealTime()
+	EndIf
 	RegisterForSingleUpdateGameTime(AmbientHours())
 	If Follower && Follower.Is3DLoaded()
 		RegisterForSingleUpdate(5.0)
