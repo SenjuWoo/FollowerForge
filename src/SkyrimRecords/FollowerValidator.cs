@@ -229,5 +229,8 @@ public static class FollowerValidator
             .ToList();
         foreach (var dup in edids)
             report.Add(ValidationSeverity.Error, "DUP_EDITORID", $"Duplicate EditorID in plugin: {dup}");
+
+        // Story, conditional dialogue, commentary, affinity and journal.
+        CharacterValidator.Validate(mod, npc, profile, report);
     }
 }
