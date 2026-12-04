@@ -1,0 +1,12 @@
+4.0.0
+
+- New window: Home shows your followers as cards; a slim navigation rail; settings in one panel; a live character card with the Build button.
+- New Story & lines page: character sheet, lines with conditions (place, time, weather, affinity, combat, sneaking, chance, cooldown), follow-up choices, event remarks, affinity. Import/export lines as CSV or JSON.
+- 15 more moments she can speak at (detection cycle, fleeing, bashing, corpses, shouts and more).
+- Event commentary (experimental) and affinity, with a journal she carries when she has a backstory.
+- Places: base-game inns, farms, cities and landmarks are now listed, with categories. About 4,000 places on a large load order instead of under 200.
+- Heads exported with Faster HDT-SMP installed: renamed and flattened bones and the lost physics link are restored. Not yet confirmed in game.
+- Hair colour: the tint inside the exported head is now written from the preset; unresolved hair textures are named with the mod that should provide them.
+- Fixed a random "Access to the path is denied" build failure.
+- Command line: --json on every command, doctor, schema, character and lines commands, references by EditorID.
+- Followers built before 3.8.0 (level far above yours, or running on the spot): use Rebuild on Home.
