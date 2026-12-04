@@ -392,6 +392,8 @@ public partial class WizardWindow
         if (!_ready || _selectingLine) return;
         _editing = Ctl<ListBox>("LineList").SelectedItem is LineRow row ? row.Index : -1;
         PopulateEditor();
+        // Another line starts at its trigger and text, not wherever the last one was scrolled to.
+        Ctl<ScrollViewer>("LineEditorScroll").Offset = default;
     }
 
     private void RepaintEditingRow()

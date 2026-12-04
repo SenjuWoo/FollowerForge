@@ -162,12 +162,15 @@ public partial class WizardWindow
     private void ApplyCardLayout(double width)
     {
         var narrow = width < NarrowWidth;
+        // Home is the library: the draft's card would only repeat the "Continue" strip there.
+        var home = _navigator.Current == WorkspaceSection.Studio;
+        var docked = !narrow && !home;
         // Hiding the card does not shrink its column: without this the pages kept being measured
         // narrower than the window and got clipped on the right (they never scroll sideways).
-        Ctl<Grid>("WorkspaceGrid").ColumnDefinitions[2].Width = new GridLength(narrow ? 0 : CardWidth);
-        if (!narrow) _cardFloating = false;
-        Ctl<Border>("DossierPanel").IsVisible = !narrow || _cardFloating;
-        Ctl<Button>("DossierToggleButton").IsVisible = narrow;
+        Ctl<Grid>("WorkspaceGrid").ColumnDefinitions[2].Width = new GridLength(docked ? CardWidth : 0);
+        if (!narrow || home) _cardFloating = false;
+        Ctl<Border>("DossierPanel").IsVisible = docked || _cardFloating;
+        Ctl<Button>("DossierToggleButton").IsVisible = narrow && !home;
         Ctl<Button>("DossierCloseButton").IsVisible = narrow;
     }
 
@@ -809,4 +812,11 @@ public partial class WizardWindow
     public void ShowCommandPalette() => OpenCommandPalette();
 
     public void ShowNewFollowerChooser() => OnNewFollower(null, new RoutedEventArgs());
+
+    /// <summary>What Escape does to the settings panel and the palette.</summary>
+    public void CloseOverlays()
+    {
+        CloseSettings();
+        CloseCommandPalette();
+    }
 }
