@@ -26,7 +26,7 @@
 - **One source tree.** The repository root is the source; version folders ended with 3.9.0 and Git tags are the rollback. `tools/Verify.ps1` is the one gate (build, tests, command-line smoke test, docs in step, privacy scan) and ends with a JSON line listing failures; `-Quick` runs the fast part.
 - **Reproducible release.** The same commit publishes the same zip, byte for byte. Each release comes with a checksum file, a per-file manifest, the list of packages it was built from and a build receipt naming the commit.
 - Updated: Avalonia 12.2.1, Serilog 4.4.2, Serilog.Sinks.File 8.0.0, Serilog.Sinks.Console 6.1.2, xunit patches.
-- Tests: 674 -> 859.
+- Tests: 674 -> 864.
 - Not checked in game: the physics-head repair, the hair tint, when each commentary event fires, follow-up prompts, the journal's page layout.
 
 ## [Unreleased] - 2026-11-25 - repository presentation (no app change)

@@ -4,7 +4,7 @@
 
 [![CI](https://github.com/SenjuWoo/FollowerForge/actions/workflows/ci.yml/badge.svg)](https://github.com/SenjuWoo/FollowerForge/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/SenjuWoo/FollowerForge?label=release&color=e5bc69&labelColor=101114)](https://github.com/SenjuWoo/FollowerForge/releases/latest)
-[![.NET 10](https://img.shields.io/badge/.NET-10-8faee8?labelColor=101114)](FollowerForge%203.9.0/src/Directory.Build.props)
+[![.NET 10](https://img.shields.io/badge/.NET-10-8faee8?labelColor=101114)](src/Directory.Build.props)
 [![Windows x64](https://img.shields.io/badge/Windows-x64-aaa9a4?labelColor=101114)](#requirements)
 [![License: MIT](https://img.shields.io/badge/license-MIT-d5a84b?labelColor=101114)](LICENSE)
 
@@ -28,8 +28,10 @@ FollowerForge itself is **not** a Skyrim mod. Do not install the application int
 - **A face that survives.** RaceMenu **Export Head** NIF/DDS files become the follower's FaceGen, with the tint written where the engine reads it and every head part listed by slot, FormID and EditorID.
 - **Plugins that load.** An ESPFE (HEDR 1.71, light-flagged) that only names the masters it needs. The ship gate refuses undeclared masters and records or groups that overrun their declared size; the build also refuses a speed multiplier or height of 0 and a level multiplier that does not match what you asked for.
 - **Packages that do not conflict.** The plugin and FaceGen go where the game reads them. Notes go under `Data\FollowerForge\<plugin>\`, so two followers never overwrite each other in Vortex or MO2.
-- **Your followers in one place** (3.9.0): open, rebuild with the current version, pack several into one zip, or repair an old plugin whose profile is gone.
-- **Window and command line.** The window opens on your followers and walks one follower through eight pages, story and lines included; the CLI runs the same engine for scripted and batch builds.
+- **Your followers in one place:** open, rebuild with the current version, pack several into one zip, or repair an old plugin whose profile is gone.
+- **Character depth.** A character sheet and journal, lines that depend on the moment (place, time, weather, health, quest progress and more), remarks on events such as entering a place or levelling up, and affinity that grows with time together.
+- **Places from the base game.** The scan reads Skyrim and its DLC as well as your mods, so inns, farms, cities and landmarks are there, each with a category.
+- **Window and command line.** The window opens on your followers and walks one follower through nine pages, story and lines included. The command line runs the same engine for scripted and batch builds, and every command can return JSON.
 - **Read-only where it matters.** Game `Data`, saves, Vortex deployment data and MO2 profiles are never written. Game `Data` and the saves folder are refused as an output folder.
 
 ![FollowerForge Home in the Obsidian Gold theme: a slim rail lists the pages with a status dot each, and the centre shows the built followers as cards with Open, Rebuild and more actions, plus New follower and the rebuild, pack and repair tools](docs/images/app-hero.png)
@@ -37,8 +39,6 @@ FollowerForge itself is **not** a Skyrim mod. Do not install the application int
 <sub>Home with five built followers, rendered headlessly from the 4.0.0 tree with sample data.</sub>
 
 ![Terminal: FollowerForge.Cli writes a sample profile, builds the follower Aria Forge on the Whiterun plaza into a temp folder (NPC 000800, master Skyrim.esm, SHIP_GATE_PASS HEDR 1.71 with 11 records, ESL true, base game only), verify re-reads the plugin and prints PLUGIN OK, and list shows one follower that needs no rebuild](docs/presentation/screenshot-cli-build.png)
-
-![Terminal: dotnet test on the 3.9.0 snapshot reports 674 passed, 0 failed, 0 skipped](docs/presentation/screenshot-tests.png)
 
 ## Quick start
 
@@ -49,9 +49,6 @@ Download the Windows x64 zip from the [latest GitHub release](https://github.com
 3. On **Home**, press **New follower** and pick a kit or start blank. **Next** walks the pages; the card on the right lists what is still missing.
 4. Press **Build follower**.
 5. Install the **generated** follower package with Vortex or MO2, enable its plugin, and deploy.
-
-> The latest release is 3.8.0. **3.9.0** (Your followers, packs, repair, drafts) is the current
-> source tree and is not released yet. [Build from source](#build-from-source) to use it now.
 
 RaceMenu **Export Head** NIF/DDS files are required for a custom face. A slider-only preset without usable exported head geometry may not reproduce the face on an NPC.
 
@@ -97,20 +94,25 @@ Empty path boxes keep automatic detection. Game `Data` and the Skyrim saves fold
 
 Do not point FollowerForge at a houseCARL Vortex shim unless you intentionally override the safety gate.
 
-Detailed MO2 notes: [`FollowerForge 3.9.0/docs/MO2.md`](FollowerForge%203.9.0/docs/MO2.md).
+Detailed MO2 notes: [`docs/MO2.md`](docs/MO2.md).
 
 If something goes wrong, the window writes `%LOCALAPPDATA%\FollowerForge\logs\ui-*.log` and the command line writes `fforge-*.log` beside it. A plugin the index could not read is skipped and named in the status line.
 
 ## Command line
 
-The release zip carries `cli\FollowerForge.Cli.exe`. Run it with no arguments to list every command.
+The release zip carries `cli\FollowerForge.Cli.exe`. Run it with no arguments to list every command. Every command takes `--json` and returns one JSON document; `--help` works on every command. Full reference: [docs/CLI.md](docs/CLI.md). Writing a character by hand or with an agent: [docs/CHARACTER-AUTHORING.md](docs/CHARACTER-AUTHORING.md), with a complete example in [docs/examples/character-full.json](docs/examples/character-full.json) and notes for agents in [AGENTS.md](AGENTS.md) and [docs/skill/SKILL.md](docs/skill/SKILL.md).
 
 | Command or option | Purpose |
 | --- | --- |
+| `doctor` | Check the setup and print the log path |
+| `capabilities` | List every command, option, exit code and record type as data |
+| `schema profile` | The profile's JSON Schema |
 | `env` | Print the detected environment |
 | `index` | Rebuild the catalogue |
 | `races` | Races she can be built as |
-| `races --creatures` | Races the transform picker offers |
+| `locations --category NAME` | Places, filtered by category (`--hostile` includes hostile ones) |
+| `character new` / `validate` / `build` | Start, check and build a character profile |
+| `lines export` / `import` | Her lines as CSV or JSON, and back |
 | `sample-profile --out FILE` | Write a starter follower profile |
 | `build --profile FILE` | Build from a profile, including a built follower's `rebuild-profile.json` |
 | `list` | Followers you have built, and which need a rebuild |
@@ -119,18 +121,15 @@ The release zip carries `cli\FollowerForge.Cli.exe`. Run it with no arguments to
 | `repair --plugin FILE` | Fix a plugin an older version built, without its profile |
 | `verify --plugin FILE` | Run the ship gate on any plugin |
 | `--mo2-instance DIR` / `--mo2-profile NAME` | Exact MO2 instance and profile |
-| `--xvasynth` / `FFORGE_XVASYNTH` | Override xVASynth discovery |
-| `FFORGE_PREFER_MO2=1` | Try MO2 before Vortex |
-| `FFORGE_MO2_INSTANCE=D:\path\to\instance` | Use that MO2 instance folder |
+| `FFORGE_XVASYNTH` / `--xvasynth`, `FFORGE_PREFER_MO2=1`, `FFORGE_MO2_INSTANCE` | xVASynth override; try MO2 before Vortex; MO2 instance folder |
 
-`list`, `rebuild`, `pack` and `repair` are 3.9.0 commands. The window's **MO2 setup...** and
-**Paths...** buttons cover the same MO2 and xVASynth settings.
+Records can be referenced by name as well as FormKey: `"edid:NordRace"`. The window's **MO2 setup...** and **Paths...** buttons (in Settings) cover the same MO2 and xVASynth settings.
 
 ## How it works
 
 1. **Discover.** Finds Vortex or MO2, the active profile, the game folder and the enabled plugins, in load order. Nothing is written there.
 2. **Index.** Reads every enabled plugin into a local SQLite catalogue (records and assets) plus a list of known places. A plugin that cannot be read is skipped and named.
-3. **Choose.** The Studio window (or a profile JSON) sets identity, appearance, voice, combat, outfit and placement. Choices refer to records by FormKey, so they survive load-order changes.
+3. **Choose.** The Studio window (or a profile JSON) sets identity, appearance, voice, her character sheet and lines, combat, outfit and placement. Choices refer to records by FormKey, so they survive load-order changes.
 4. **Compile.** Writes a light-flagged follower plugin with Mutagen: NPC, placed reference, outfit, AI and the scripts for the features you picked. Her face comes from the RaceMenu head export, converted to FaceGen.
 5. **Check.** Re-reads the written bytes. The ship gate checks the header, masters and group sizes; the build's validator checks NPC speed, height and level multiplier, the worldspace record and the FaceGen state. An error stops the build.
 6. **Package.** Builds a mod folder (and optionally a zip) with the plugin at its root and the notes in `FollowerForge\<plugin>\`, plus a `rebuild-profile.json` so the follower can be reopened later.
@@ -148,18 +147,17 @@ Optional integrations include xVASynth, dialogue overhauls, High Poly Head, and 
 
 ## Build from source
 
-Ship tree: `FollowerForge 3.9.0\`. Needs the .NET 10 SDK.
+The repository is one source tree: `src/`, `tools/` and `docs/` at the root. Older `FollowerForge 3.x` folders are frozen history, and Git tags are the rollback. Needs the .NET 10 SDK.
 
 ```powershell
-cd "FollowerForge 3.9.0"
 .\Build-FollowerForge.ps1
-.\Publish-FollowerForge.ps1 -Version 3.9.0
-dotnet test src\Tests\FollowerForge.Tests.csproj -c Release
+.\tools\Verify.ps1
+.\Publish-FollowerForge.ps1
 ```
 
-The repository keeps one folder per version (`FollowerForge 3.x.y`). The newest one, named in
-`CURRENT.txt`, is the source; older folders are frozen history. CI runs the test suite on the
-newest folder and fails if `CURRENT.txt` or Dependabot point anywhere else.
+- `Build-FollowerForge.ps1` builds the app and the command line.
+- `tools\Verify.ps1` is the one gate: build, tests, command-line smoke test, docs in step and a privacy scan. `-Quick` runs the fast part.
+- `Publish-FollowerForge.ps1` reads the version from `VERSION.txt` and writes the zip, a `.sha256` file, a manifest, a package list and a build receipt into `dist\`. The same commit produces the same zip.
 
 ## Sharing generated followers
 
@@ -168,7 +166,7 @@ FollowerForge does not grant redistribution rights for third-party assets. Check
 ## Changelog
 
 - [CHANGELOG.txt](CHANGELOG.txt): the full history
-- [docs/NOTES-BY-VERSION.md](docs/NOTES-BY-VERSION.md): short notes for 3.7.0 to 3.9.0
+- [docs/NOTES-BY-VERSION.md](docs/NOTES-BY-VERSION.md): short notes for 3.7.0 to 4.0.0
 - [docs/STATUS.md](docs/STATUS.md): what is verified and what is not
 
 ## Credits

@@ -1,19 +1,27 @@
 # What is verified, and what is not
 
-This page holds the detailed status that used to live in the README. It describes the
-`FollowerForge 3.9.0/` source tree (the snapshot named in `CURRENT.txt`). The full evidence
-for each line is in that folder's `VALIDATION.md` and `STATE.md`.
+This page holds the detailed status that used to live in the README. It describes the 4.0.0 source
+tree: the repository root (`src/`, `tools/`, `docs/`) is the one source tree, the older
+`FollowerForge 3.x` folders are frozen history, and Git tags are the rollback. The evidence for
+each line is in `PLAN.md` and `CHANGELOG.txt`.
 
 ## Release status
 
-- GitHub Latest is **3.8.0** (tag `v3.8.0-beta`, `FollowerForge-3.8.0-win-x64.zip`, 99,455,604 bytes).
-- **3.9.0 is not released yet.** Its features (Your followers, packs, repair, drafts) are in the
-  source tree and pass the test suite; build from source to use them before the release.
+- **4.0.0 is the release**, and the latest one. It carries everything 3.9.0 added (Your followers,
+  packs, repair, drafts); 3.9.0 was never published as a release of its own.
+- The repository is one source tree. There is no snapshot folder to pick; build from the root, or
+  check out a tag to go back.
 
 ## Verified in this tree
 
-- `FollowerForge 3.9.0/` is the ship snapshot (`CURRENT.txt`)
-- 674 Release tests pass on the 3.9.0 tree, with 0 build warnings; CI runs the same suite on every push
+- The repository root is the single source tree; `tools/Verify.ps1` is the one gate (build, tests, command-line smoke test, docs in step, privacy scan)
+- 864 Release tests pass on the 4.0.0 tree, with 0 build warnings; CI runs the same suite on every push
+- A real load order scans to 4,018 places, including base-game inns and farms, and a follower built at a farm passes placement validation
+- A profile without the new character features builds byte-identical records to 3.9.0
+- The full example profile (`docs/examples/character-full.json`) validates and builds through the command line
+- The commentary script compiles against the base game's script sources only
+- A profile reopened in the window and saved keeps every value (a headless round trip over all pages and lines)
+- Publishing the same commit twice gives the same zip hash
 - Two followers share no file path; only the plugin sits at a package's root
 - A follower built by 3.7.11 was found, marked as needing a rebuild, rebuilt in place and repaired from its plugin alone, against a real load order; the repaired plugin passes the ship gate and its original was left untouched
 - Two followers were packed into one zip with no shared path
@@ -41,6 +49,8 @@ for each line is in that folder's `VALIDATION.md` and `STATE.md`.
 - That a speed multiplier of 0 explains every "she runs on the spot" report. It is what the plugins held, and it is fixed; the reports were not reproduced in game
 - The Enemy to Ally, evolution and transformation scripts in a real session
 - Nobody has recruited a follower built by this tree in game
+- The Faster HDT-SMP head repair, the hair tint, when commentary events fire, follow-up prompts and the journal layout in game
+- That a person has clicked through the new window; it was rendered and driven headlessly
 - The window's choosers, file pickers and new buttons were rendered headlessly but not clicked by hand
 - A FaceGen conversion that finishes on its own. Nothing here was checked in game, and the build machine has no head export to convert
 - A creature transform surviving a real fight. `SetRace()` is engine behaviour this build cannot exercise
