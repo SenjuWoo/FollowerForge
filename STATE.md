@@ -9,8 +9,8 @@ correct on any load order, fast, and easy for the next maintainer to continue.
 ## Version
 
 - Current: 4.0.0 (`VERSION.txt`, `src/Directory.Build.props`).
-- Last good release: see `gh release view --json tagName,publishedAt`; before 4.0.0 it was 3.8.0
-  (tag `v3.8.0-beta`). Rollback is the previous Git tag.
+- Last good release: see `gh release view --json tagName,publishedAt`; before 4.0.0 it was 3.9.0
+  (tag `v3.9.0`). Rollback is the previous Git tag.
 
 ## Build, check, run
 

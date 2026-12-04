@@ -36,4 +36,5 @@ dotnet test src/Tests -c Release
 - Game data and mod-manager folders are read-only inputs. Builds write to the workspace folder.
 - Comments explain non-obvious reasons. Commit messages are plain, with no attribution trailers.
 - Public text (README, docs, changelog, release notes) carries no personal names, machine paths
-  or home folders, and no AI, model or vendor names. `tools/Verify.ps1` scans tracked files.
+  or home folders, and no AI, model or vendor names. `tools/Verify.ps1` scans tracked files for
+  home folders, the current login and machine name, e-mail addresses and credentials.

@@ -145,7 +145,7 @@
 - Density/type values follow Raycast/Linear-style token guidance from web research: 8pt spacing
   grid, 40-46px rows, 12px card radius, rationed accent with hover/pressed states.
 - The user asked for Firecrawl for the UI research; it is not installed on this machine (no MCP
-  tool visible), so kimi_search_v2 was used instead. Install a Firecrawl MCP server if repeated
+  tool visible), so a general web search was used instead. Install a Firecrawl MCP server if repeated
   design-site scraping is wanted.
 
 ## 2026-08-18 - 3.6.0 crash fix

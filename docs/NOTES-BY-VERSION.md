@@ -14,7 +14,7 @@ Short, user-facing notes for recent versions, moved here from the README. The fu
 - **Command line rebuilt for scripts and agents**: `--json` on every command, fixed exit codes, `doctor`, `capabilities`, `schema`, `character` and `lines`
 - **One source tree** and a reproducible release: the same commit gives the same zip. A build no longer fails at random with "Access to the path is denied"
 
-## Notes in 3.9.0 (never published on its own; shipped with 4.0.0)
+## Notes in 3.9.0
 
 - **Your followers** on the Studio page: open, rebuild, pack and repair the followers you already built
 - Packages keep their notes in `Data\FollowerForge\<plugin>\`; two followers no longer conflict in Vortex or MO2

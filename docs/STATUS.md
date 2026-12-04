@@ -7,8 +7,8 @@ each line is in `PLAN.md` and `CHANGELOG.txt`.
 
 ## Release status
 
-- **4.0.0 is the release**, and the latest one. It carries everything 3.9.0 added (Your followers,
-  packs, repair, drafts); 3.9.0 was never published as a release of its own.
+- **4.0.0** follows 3.9.0 (released 2026-11-26) and carries everything it added (Your followers,
+  packs, repair, drafts). The releases page says which version is the latest.
 - The repository is one source tree. There is no snapshot folder to pick; build from the root, or
   check out a tag to go back.
 
