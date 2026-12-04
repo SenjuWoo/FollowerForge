@@ -7,7 +7,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = '3.9.0',
+    [string]$Version = (Get-Content (Join-Path $PSScriptRoot 'VERSION.txt') -TotalCount 1).Trim(),
     [switch]$SkipTests
 )
 $ErrorActionPreference = 'Stop'
@@ -70,15 +70,10 @@ if ($LASTEXITCODE -ne 0) { throw "cli publish failed ($LASTEXITCODE)" }
 Get-ChildItem $stage -Recurse -Filter *.pdb | Remove-Item -Force
 
 # Docs the user actually needs next to the exe.
-foreach ($doc in 'README.md', "NEXUS-CHANGELOG-$Version.txt") {
-    $p = Join-Path $root $doc
-    if (Test-Path $p) { Copy-Item $p $stage }
-}
-$changelog = Join-Path $root 'CHANGELOG.txt'
-if (-not (Test-Path $changelog)) {
-    $changelog = Join-Path (Split-Path $root -Parent) 'CHANGELOG.txt'
-}
-if (Test-Path $changelog) { Copy-Item $changelog $stage }
+# The zip carries its own plain README; the repository README links images the zip does not hold.
+Copy-Item (Join-Path $root 'docs\PACKAGE-README.md') (Join-Path $stage 'README.md')
+Copy-Item (Join-Path $root 'CHANGELOG.txt') $stage
+Copy-Item (Join-Path $root 'LICENSE') $stage
 
 $exe = Join-Path $stage 'FollowerForge.exe'
 if (-not (Test-Path $exe)) { throw "expected exe missing: $exe" }

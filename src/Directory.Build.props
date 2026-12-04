@@ -7,7 +7,7 @@
     <!-- The version a development build reports. Publish-FollowerForge.ps1 passes -p:Version, so a
          release always carries the number it was published as; this keeps dev builds from reading
          1.0.0 in the window and in every manifest. -->
-    <Version>3.9.0</Version>
+    <Version>4.0.0</Version>
     <Deterministic>true</Deterministic>
     <AnalysisLevel>latest</AnalysisLevel>
     <!-- keep builds reproducible: no machine paths baked into PDBs -->

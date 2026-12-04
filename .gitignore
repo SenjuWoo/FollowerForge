@@ -1,69 +1,28 @@
+# build output (regenerable)
 bin/
 obj/
-build/
-extern/
-vcpkg/
-.vs/
-x64/
-**/CMakeFiles/
-CMakeCache.txt
+dist/
+artifacts/
+publish.log
+*.zip
+!docs/**/*.zip
 *.pdb
-*.obj
-*.ilk
-*.exp
-*.lib
-__pycache__/
+.vs/
 *.user
-GPT_SECRET_KEY.txt
+
+# secrets
 .env
 *.pem
+GPT_SECRET_KEY.txt
+
+# game masters never belong here
 Skyrim.esm
 Update.esm
 Dawnguard.esm
 HearthFires.esm
 Dragonborn.esm
-# Follower Forge local build/publish artifacts (release ZIPs live on GitHub Releases)
-publish-ui/
-publish-cli/
-release-stage/
-dist/
-**/dist/
-FollowerForge-*.zip
-# Promo / local scratch (not ship source)
-Gemini_Generated_Image_*.png
 
-# Superseded version snapshots (3.0.0 is the shipping source)
-Follower Forge 2.0.0/
-Follower Forge 2.1.0/
-Follower Forge 2.1.1/
-Follower Forge 2.1.2/
-Follower Forge 2.1.3/
-# Workspace scratch, not ship source
-MEMORY/
-
-**/src/e.txt
-
-**/src/o.txt
-
-**/src/ui-err.txt
-
-**/src/ui-out.txt
-
-# Superseded snapshots (CURRENT = FollowerForge 3.2.2)
-Follower Forge 3.0.0/
-Follower Forge 3.1.0/
-Follower Forge 3.1.1/
-Follower Forge 3.2.0/
-Follower Forge 3.2.1/
-ChatGPT Image*.png
-
-# Nexus staging zips live on GitHub Releases
-NEXUS-UPLOAD/*.zip
-FollowerForge 3.2.3/
+# local scratch
+__pycache__/
 .cbmignore
-# --- build output and local release artifacts (regenerable) ---
-dist/
-publish.log
-artifacts/
-*.zip
-!docs/**/*.zip
+MEMORY/
