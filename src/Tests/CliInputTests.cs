@@ -42,6 +42,10 @@ public sealed class CliInputTests : IDisposable
             Line(p, 0)["FollowUps"] = new JsonArray("nope");
         },
         ["typo-and-escaping-plugin"] = p => { p["Nmae"] = "x"; p["PluginName"] = "..\\FF_Esc.esp"; },
+        ["null-record"] = p => p["Dialogue"] = null,
+        ["null-reference"] = p => p["Race"] = null,
+        ["null-list"] = p => p["Spells"] = null,
+        ["null-item"] = p => p["Dialogue"]!["Lines"] = new JsonArray((JsonNode?)null),
     };
 
     private static JsonObject Line(JsonObject profile, int index) => profile["Dialogue"]!["Lines"]![index]!.AsObject();
@@ -66,6 +70,12 @@ public sealed class CliInputTests : IDisposable
         new("topic-and-follow-up", "build --profile {file} --db {db}", 6, "/Dialogue/Lines/0/FollowUps/0 unknown-follow-up", "'nope'"),
         new("topic-and-follow-up", "batch --profiles {file} --db {db}", 6, "/Dialogue/Lines/0/Prompt topic-without-prompt", "Prompt"),
         new("bad-trigger", "build --profile {file} --db {db}", 6, "/Dialogue/Lines/0/Trigger bad-value", "Did you mean 'Hello'?"),
+        // JSON null where the profile needs a value loaded as a null the builder dereferenced (exit 70).
+        new("null-record", "character validate --file {file} --db {db}", 6, "/Dialogue null-value", "Dialogue cannot be null"),
+        new("null-record", "build --profile {file} --db {db}", 6, "/Dialogue null-value", "Dialogue cannot be null"),
+        new("null-reference", "build --profile {file} --db {db}", 6, "/Race null-value", "Race cannot be null"),
+        new("null-list", "build --profile {file} --db {db}", 6, "/Spells null-value", "Spells cannot be null"),
+        new("null-item", "build --profile {file} --db {db}", 6, "/Dialogue/Lines/0 null-value", "An item of Lines is null"),
     ];
 
     [Theory]
@@ -118,12 +128,15 @@ public sealed class CliInputTests : IDisposable
     [Fact]
     public void HumanMode_LogLinesGoToStderr_StdoutKeepsOnlyTheResult()
     {
-        // Resolving an edid: reference logs one line; discovery then fails on a folder with no game.
+        // Resolving an edid: reference logs one line; discovery then stops hard on an MO2 instance
+        // folder without ModOrganizer.ini, whatever this machine has installed.
         var node = Template();
         node["Race"] = new JsonObject { ["FormKey"] = "edid:NordRace", ["Count"] = 1 };
         var file = Path.Combine(_dir, "edid.json");
         File.WriteAllText(file, node.ToJsonString());
-        var (exit, stdout, stderr) = CliTests.Run("build", "--profile", file, "--db", _db, "--game-path", Path.Combine(_dir, "no-game"));
+        var noMo2 = Directory.CreateDirectory(Path.Combine(_dir, "no-mo2")).FullName;
+        var (exit, stdout, stderr) = CliTests.Run("build", "--profile", file, "--db", _db,
+            "--mo2-instance", noMo2, "--out", Path.Combine(_dir, "ws"));
         Assert.Equal(ExitCodes.MissingPrerequisite, exit);
         Assert.DoesNotContain("[INF]", stdout);
         Assert.Contains("[INF] Resolved edid:NordRace", stderr);
@@ -143,6 +156,10 @@ public sealed class CliInputTests : IDisposable
         new("trigger,text,context.time\r\nHello,Hi there,Midnight\r\n", "", 6, "rows-invalid"),
         new("trigger,text\r\nHelo,Hi there\r\n", "", 6, "rows-invalid"),
         new("trigger,text,emotionValue\r\nHello,Hi there,lots\r\n", "", 6, "rows-invalid"),
+        // JSON tables (written to a .json file): the same checks.
+        new("[]", "", 2, "table-empty"),
+        new("[{\"trigger\":\"Hello\",\"text\":\"Hi there\",\"context.time\":\"Midnight\"}]", "", 6, "rows-invalid"),
+        new("[{\"trigger\":\"Hello\",\"text\":\"Hi there\"}]", "", 0, "backup"),
     ];
 
     [Theory]
@@ -151,7 +168,7 @@ public sealed class CliInputTests : IDisposable
     {
         var file = Write(null);
         var before = File.ReadAllText(file);
-        var csv = Path.Combine(_dir, "table.csv");
+        var csv = Path.Combine(_dir, table.StartsWith('[') ? "table.json" : "table.csv");
         File.WriteAllText(csv, table);
         string[] args = ["lines", "import", "--file", file, "--from", csv, .. extra.Split(' ', StringSplitOptions.RemoveEmptyEntries), "--json"];
         var (code, stdout, stderr) = CliTests.Run(args);
