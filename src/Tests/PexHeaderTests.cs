@@ -38,9 +38,9 @@ public sealed class PexHeaderTests
     }
 
     [Fact]
-    public void FourScriptsAreBundled()
+    public void FiveScriptsAreBundled()
     {
-        Assert.Equal(4, BundledScripts().Count());
+        Assert.Equal(5, BundledScripts().Count());
     }
 
     [Theory]
