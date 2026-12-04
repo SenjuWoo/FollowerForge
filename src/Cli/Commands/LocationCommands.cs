@@ -61,14 +61,24 @@ public static class LocationCommands
         }
 
         var text = ctx.Get("text");
-        var results = LocationLibraryBuilder.Search(library, text, limit);
+        LocationCategory? category = null;
+        if (ctx.Get("category") is { } wanted)
+        {
+            if (!Enum.TryParse<LocationCategory>(wanted, ignoreCase: true, out var parsed) || !Enum.IsDefined(parsed))
+                throw CliException.Usage("bad-category",
+                    $"'{wanted}' is not a place category. Categories: {string.Join(", ", Enum.GetNames<LocationCategory>())}.",
+                    "Pick one of the listed categories.", "fforge locations --category Farm --json");
+            category = parsed;
+        }
+        var hostile = ctx.Has("hostile");
+        var results = LocationLibraryBuilder.Search(library, text, limit, category, hostile);
         var total = ctx.Json && results.Count == limit
-            ? LocationLibraryBuilder.Search(library, text, int.MaxValue).Count
+            ? LocationLibraryBuilder.Search(library, text, int.MaxValue, category, hostile).Count
             : results.Count;
         o.WriteLine();
-        o.WriteLine($"{"PLACE",-46} {"KIND",-9} {"USED BY",-8} REQUIRES");
+        o.WriteLine($"{"PLACE",-46} {"CATEGORY",-11} {"KIND",-9} {"USED BY",-8} REQUIRES");
         foreach (var loc in results)
-            o.WriteLine($"{Text.Trim(loc.Display, 46),-46} {loc.Kind,-9} {loc.Popularity,-8} {loc.RequiredPlugin}");
+            o.WriteLine($"{Text.Trim(loc.Display, 46),-46} {loc.Category,-11} {loc.Kind,-9} {loc.Popularity,-8} {loc.RequiredPlugin}");
         o.WriteLine($"\n{results.Count} of {library.Locations.Count} places.");
         ctx.Data = new LocationsData(libPath, library.GeneratedAtUtc, library.ScannedPlugins, library.Locations.Count,
             total, limit, scan, results);
