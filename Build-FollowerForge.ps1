@@ -1,5 +1,5 @@
 <#
-    Build-FollowerForge.ps1 — one-command build + verify for FollowerForge.
+    Build-FollowerForge.ps1 - one-command build + verify for FollowerForge.
     Cleans, builds Release, runs the test suite, and boot-verifies the CLI.
     Exits non-zero on any failure.
 #>
@@ -34,10 +34,12 @@ if (-not $SkipTests) {
     if ($LASTEXITCODE -ne 0) { throw "tests failed ($LASTEXITCODE)" }
 }
 
-# 5. Boot-verify the CLI (usage screen returns exit 2 by design; just confirm it runs).
+# 5. Boot-verify the CLI: --help must print the command list and exit 0.
+#    (Bare `fforge` exits 2 by design, so it cannot tell a working CLI from a broken one.)
 $cliDll = Join-Path $root "Cli\bin\$Configuration\net10.0\FollowerForge.Cli.dll"
 if (-not (Test-Path $cliDll)) { throw "CLI not built at $cliDll" }
-& dotnet $cliDll 2>&1 | Out-Null   # prints usage
+$helpText = & dotnet $cliDll --help | Out-String
+if ($LASTEXITCODE -ne 0) { throw "CLI boot check failed: 'fforge --help' exited $LASTEXITCODE`n$helpText" }
 Write-Host "CLI OK: $cliDll" -ForegroundColor Green
 
 Write-Host ''
