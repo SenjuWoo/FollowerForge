@@ -37,7 +37,9 @@ public sealed class FollowerCompiler(ILogger log)
         /// fall back to a reference when the source cannot be resolved — and the two cases need
         /// opposite answers about whether the source plugin is still a required master.
         /// </summary>
-        bool CombatStyleCloned = false);
+        bool CombatStyleCloned = false,
+        /// <summary>Affinity, commentary and journal records; null when none was asked for.</summary>
+        CharacterCompiler.CharacterResult? Character = null);
 
     /// <param name="profile">The follower to build.</param>
     /// <param name="location">
@@ -103,10 +105,18 @@ public sealed class FollowerCompiler(ILogger log)
                 enemyToAlly?.EnemyNpc, worldspaceSource)
             : null;
 
+        // Character depth (affinity faction, visited list, commentary quest, journal) comes before
+        // the dialogue lines, so editing lines never moves the records a save holds on to. With
+        // none of it asked for, nothing is allocated and older profiles compile as before.
+        var character = new CharacterCompiler(log).Compile(mod, npc, placedKey, prefix, profile);
+
         // Dialogue is allocated last so adding lines never shifts the FormIDs of the records a
         // previously built follower already has — the same profile still compiles byte-identically.
         var dialogue = new DialogueCompiler(log).Compile(mod, npc.FormKey, prefix, profile.Dialogue,
-            voiceTypeEditorId ?? "UnknownVoice", profile.PluginName);
+            voiceTypeEditorId ?? "UnknownVoice", profile.PluginName,
+            profile.Commentary, character?.AffinityFaction);
+        if (character is not null && dialogue is not null)
+            CharacterCompiler.AttachTopics(mod, character, dialogue.CommentaryTopics);
 
         var masters = mod.ModHeader.MasterReferences.Select(m => m.Master.FileName.String).ToList();
         log.Information("Compiled follower {Name}: NPC {Npc}, ACHR {Achr}, masters [{Masters}]",
@@ -118,7 +128,7 @@ public sealed class FollowerCompiler(ILogger log)
         var combatStyleCloned = !npc.CombatStyle.IsNull && npc.CombatStyle.FormKey.ModKey == modKey;
 
         return new CompileResult(mod, npc.FormKey, placedKey, npc.EditorID!, masters, dialogue,
-            evolution, transformation, randomSpawn, enemyToAlly, combatStyleCloned);
+            evolution, transformation, randomSpawn, enemyToAlly, combatStyleCloned, character);
     }
 
     /// <summary>

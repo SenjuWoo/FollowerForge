@@ -87,5 +87,15 @@ public static class VanillaForms
     /// </summary>
     public static readonly (float X, float Y, float Z) WhiterunDefaultPos = (24606f, -4167f, -2986f);
 
+    // Her journal copies the look of Skyrim.esm's own journals. Probed: of the 38 books using
+    // JournalLowPoly01.nif (TG03HamelynsJournal, C06KodlaksJournal ...), all carry inventory art
+    // HighPolyJournal and the VendorItemBook keyword, bounds (-6,-9,0)/(6,8,1); several
+    // (Sinderion's, Thonar's) use ITMNoteUp as the pick-up sound.
+    /// <summary>Data-relative mesh path, as Skyrim.esm stores it (Mutagen shows it under Meshes\).</summary>
+    public const string JournalModel = @"Clutter\Books\JournalLowPoly01.nif";
+    public static readonly FormKey HighPolyJournal = K(0x000B7E3D);
+    public static readonly FormKey VendorItemBookKeyword = K(0x000937A2);
+    public static readonly FormKey ItmNoteUpSound = K(0x000C7A54);
+
     public static SkyrimRelease Release => SkyrimRelease.SkyrimSE;
 }

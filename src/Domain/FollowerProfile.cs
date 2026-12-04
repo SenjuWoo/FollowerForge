@@ -236,6 +236,12 @@ public sealed record FollowerProfile
     public TransformSpec Transformation { get; init; } = new();
     /// <summary>Optional: meet her as an enemy, beat her, then summon her as an ally.</summary>
     public EnemyToAllySpec EnemyToAlly { get; init; } = new();
+    /// <summary>Optional: her story and personality; adds her journal when she has a backstory.</summary>
+    public CharacterSpec Character { get; init; } = new();
+    /// <summary>Optional: remarks on places, travel, rest, fights and the time of day.</summary>
+    public CommentarySpec Commentary { get; init; } = new();
+    /// <summary>Optional: an affinity that grows as you travel together and unlocks lines.</summary>
+    public AffinitySpec Affinity { get; init; } = new();
     /// <summary>
     /// Optional fixed timestamp for reproducible non-ESP metadata. Zero uses the actual build
     /// time so a newly generated follower does not appear to contain years-old files.
