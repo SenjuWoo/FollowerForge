@@ -225,15 +225,23 @@ if (-not $Quick) {
     # A home folder named for a generic placeholder (<you>, Public, Default, ...) is documentation.
     $placeholder = '(?i)users[\\/]+(<[^>]+>|%[a-z]+%|\$[a-z]+|public|default|example|someone|name|you|user|username|yourname)\b'
 
+    # git grep exits 0 on a match, 1 on none and above 1 when it could not search (bad pattern or
+    # pathspec). The last case must fail the gate, or a broken scan would read as clean.
+    function Invoke-GitGrep([string]$Rule, [string[]]$GrepArgs) {
+        $lines = & git -C $repo grep @GrepArgs 2>&1
+        if ($LASTEXITCODE -gt 1) { Add-Failure 'privacy' "scan '$Rule' could not run (git grep exit $LASTEXITCODE): $($lines -join ' ')"; return @() }
+        @($lines | ForEach-Object { "$_" })
+    }
+
     $historyHits = 0
     foreach ($rule in $rules) {
-        $hits = & git -C $repo grep -I -n @($rule.args) -- . @history 2>$null | Where-Object { $_ -notmatch $placeholder }
+        $hits = Invoke-GitGrep $rule.name (@('-I', '-n') + $rule.args + @('--', '.') + $history) | Where-Object { $_ -notmatch $placeholder }
         foreach ($h in @($hits | Select-Object -First 10)) { Add-Failure 'privacy' "$($rule.name): $($h.Substring(0, [Math]::Min(160, $h.Length)))" }
-        $old = & git -C $repo grep -I -l @($rule.args) -- 'Follower Forge *' 'FollowerForge [0-9]*' 2>$null
+        $old = Invoke-GitGrep $rule.name (@('-I', '-l') + $rule.args + @('--', 'Follower Forge *', 'FollowerForge [0-9]*'))
         $historyHits += @($old).Count
     }
     # E-mail addresses other than GitHub noreply ones (edid:Name@Plugin.esp is not an address).
-    $mails = & git -C $repo grep -I -n -o -E -e '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}' -- . @history 2>$null |
+    $mails = Invoke-GitGrep 'e-mail' (@('-I', '-n', '-o', '-E', '-e', '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}', '--', '.') + $history) |
         Where-Object { $_ -notmatch '@users\.noreply\.github\.com$|\.(esp|esm|esl)$|@example\.(com|org)$' }
     foreach ($h in @($mails | Select-Object -First 10)) { Add-Failure 'privacy' "e-mail address: $h" }
     if ($historyHits -gt 0) { Write-Host "  note: $historyHits file(s) in the frozen version folders match; history, not failed" -ForegroundColor Yellow }
