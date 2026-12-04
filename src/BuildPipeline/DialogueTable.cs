@@ -23,8 +23,8 @@ public enum DialogueColumnKind
 /// <param name="JsonPath">Property names in profile JSON from the line object down ("Context", "LocationKeyword").</param>
 public sealed record DialogueColumn(string Name, IReadOnlyList<string> JsonPath, Type Type, DialogueColumnKind Kind, bool Required);
 
-/// <summary>A row-level problem from an import.</summary>
-public sealed record DialogueTableProblem(int Row, string Column, string Message);
+/// <summary>A row-level problem from an import: row (1 = first row below the header), column, what, and the fix.</summary>
+public sealed record DialogueTableProblem(int Row, string Column, string Message, string Code = "bad-cell", string? Fix = null);
 
 /// <summary>
 /// Dialogue as a flat table, so a spreadsheet or an AI agent can author hundreds of lines at once.
@@ -155,26 +155,45 @@ public static class DialogueTable
                 if (!byName.TryGetValue(header, out var column)) continue;
                 var text = raw ?? "";
                 if (text.Length == 0 && !(column.Required && column.Type == typeof(string))) continue;
+                if (column.Kind == DialogueColumnKind.Scalar && column.Type.IsEnum && !ProfileValues.IsValidEnum(column.Type, text.Trim()))
+                {
+                    var issue = ProfileValues.EnumProblem(column.Type, text.Trim(), column.Name, column.Name);
+                    problems.Add(new DialogueTableProblem(r + 1, column.Name, issue.Message, issue.Code, issue.Fix));
+                    continue;
+                }
                 try
                 {
                     Set(line, column.JsonPath, ToNode(text, column));
                 }
                 catch (Exception ex) when (ex is FormatException or OverflowException or JsonException)
                 {
-                    problems.Add(new DialogueTableProblem(r + 1, column.Name, $"'{text}' is not a valid {Describe(column)}: {ex.Message}"));
+                    problems.Add(new DialogueTableProblem(r + 1, column.Name, $"'{text}' is not a valid {column.Name} value.",
+                        "bad-value", $"Write {Describe(column)}."));
                 }
             }
+            if (problems.Any(p => p.Row == r + 1)) continue;
+
+            // Values inside JSON cells (a list of responses, a dictionary) get the same checks as a
+            // profile file: unknown names and bad enum values, each mapped back to its column.
+            var element = JsonSerializer.SerializeToElement(line);
+            var unknown = new List<ProfileIssue>();
+            var badValues = new List<ProfileIssue>();
+            ProfileReader.Inspect(element, lineType, unknown, badValues);
+            foreach (var issue in badValues.Concat(unknown))
+                problems.Add(new DialogueTableProblem(r + 1, ColumnFor(columns, issue.Path), $"{issue.Message} (at {issue.Path})",
+                    issue.Code, issue.Fix));
+            if (badValues.Count + unknown.Count > 0) continue;
             try
             {
-                // Round-trip through the real type so a bad enum name or a missing required field
-                // is reported per row, not at the end.
+                // Round-trip through the real type so a missing required field or a malformed JSON
+                // cell is reported per row, not at the end.
                 _ = line.Deserialize(lineType, ProfileIo.Options);
                 lines.Add(line);
             }
             catch (JsonException ex)
             {
-                problems.Add(new DialogueTableProblem(r + 1, ProfileReader.PointerFromJsonPath(ex.Path).TrimStart('/'),
-                    ex.Message.Split(" Path:")[0]));
+                var issue = ProfileReader.FromJsonException(ex, element);
+                problems.Add(new DialogueTableProblem(r + 1, ColumnFor(columns, issue.Path), issue.Message, issue.Code, issue.Fix));
             }
         }
         if (problems.Count > 0) return null;
@@ -190,13 +209,27 @@ public static class DialogueTable
         return tree.Deserialize<FollowerProfile>(ProfileIo.Options);
     }
 
+    /// <summary>What a cell must hold, in words (no C# type names).</summary>
     private static string Describe(DialogueColumn c) => c.Kind switch
     {
-        DialogueColumnKind.Reference => "reference (123ABC:Plugin.esp, optionally ' x5')",
-        DialogueColumnKind.Json => "JSON value",
-        _ when c.Type.IsEnum => $"{c.Type.Name} ({string.Join(", ", Enum.GetNames(c.Type))})",
-        _ => c.Type.Name,
+        DialogueColumnKind.Reference => "a reference: 123ABC:Plugin.esp, optionally followed by ' x5'",
+        DialogueColumnKind.Json => "a JSON value (export a line to see the shape)",
+        _ when c.Type == typeof(bool) => "true or false",
+        _ when c.Type == typeof(float) || c.Type == typeof(double) || c.Type == typeof(decimal) => "a number (use . for decimals)",
+        _ when c.Type.IsPrimitive => "a whole number",
+        _ => "text",
     };
+
+    /// <summary>The column a pointer inside a line falls under ("/Context/Time" is context.time; "/Responses/0/Text" is responses).</summary>
+    private static string ColumnFor(IReadOnlyList<DialogueColumn> columns, string pointer)
+    {
+        var tokens = Tokens(pointer);
+        var match = columns
+            .Where(c => c.JsonPath.Count <= tokens.Count && c.JsonPath.Select((t, i) => t == tokens[i]).All(x => x))
+            .OrderByDescending(c => c.JsonPath.Count)
+            .FirstOrDefault();
+        return match?.Name ?? string.Join('.', tokens.Where(t => !t.All(char.IsAsciiDigit)).Select(Camel));
+    }
 
     private static JsonNode? ToNode(string text, DialogueColumn column)
     {

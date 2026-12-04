@@ -11,53 +11,87 @@ namespace FollowerForge.BuildPipeline;
 /// <summary>One problem in a profile: where (JSON pointer), what, and the concrete fix.</summary>
 public sealed record ProfileIssue(string Path, string Code, string Message, string Fix);
 
-/// <summary>A profile read from JSON, or the first parse error with line, column and pointer.</summary>
+/// <summary>
+/// A profile read from JSON. <see cref="Errors"/> holds every problem that stops it loading (bad
+/// JSON, missing required properties, values a field cannot take), each with its JSON pointer.
+/// <see cref="UnknownProperties"/> are names the profile type does not have: the serializer would
+/// drop their values without a word.
+/// </summary>
 public sealed record ProfileReadResult(
     FollowerProfile? Profile,
-    ProfileIssue? Error,
-    IReadOnlyList<ProfileIssue> UnknownProperties);
+    IReadOnlyList<ProfileIssue> Errors,
+    IReadOnlyList<ProfileIssue> UnknownProperties)
+{
+    /// <summary>The first error, or null when the profile loaded.</summary>
+    public ProfileIssue? Error => Errors.Count > 0 ? Errors[0] : null;
+}
 
 /// <summary>
 /// Reads profile JSON the way <see cref="ProfileIo"/> does, but turns every failure into a located
-/// issue instead of an exception, and reports properties the serializer would silently ignore (a
-/// misspelt or wrongly cased name loses its value without a word).
+/// issue instead of an exception. The JSON tree is walked against the profile type first, so
+/// unknown property names and bad enum values are found anywhere (nested records, lists, lines),
+/// all at once, with the nearest valid name, instead of the serializer's first C# type error.
 /// </summary>
 public static partial class ProfileReader
 {
+    private static readonly JsonDocumentOptions DocumentOptions = new()
+    {
+        AllowTrailingCommas = ProfileIo.Options.AllowTrailingCommas,
+        CommentHandling = ProfileIo.Options.ReadCommentHandling,
+    };
+
     public static ProfileReadResult Read(string json)
     {
-        FollowerProfile? profile;
-        try
-        {
-            profile = JsonSerializer.Deserialize<FollowerProfile>(json, ProfileIo.Options);
-        }
-        catch (JsonException ex)
-        {
-            return new ProfileReadResult(null, FromJsonException(ex), []);
-        }
-        if (profile is null)
-            return new ProfileReadResult(null,
-                new ProfileIssue("", "profile-empty", "The file holds no profile (null or empty JSON).",
-                    "Start from a template: fforge character new --name \"Aria\" --out aria.json"), []);
-
         var unknown = new List<ProfileIssue>();
+        var badValues = new List<ProfileIssue>();
+        JsonDocument? doc = null;
         try
         {
-            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions
-            {
-                AllowTrailingCommas = ProfileIo.Options.AllowTrailingCommas,
-                CommentHandling = ProfileIo.Options.ReadCommentHandling,
-            });
-            FindUnknown(doc.RootElement, typeof(FollowerProfile), "", unknown);
+            doc = JsonDocument.Parse(json, DocumentOptions);
+            Inspect(doc.RootElement, typeof(FollowerProfile), unknown, badValues);
         }
         catch (JsonException)
         {
-            // Deserialisation succeeded, so the document parses; nothing to add.
+            // Not even JSON: the serializer below reports it with line and column.
         }
-        return new ProfileReadResult(profile, null, unknown);
+
+        using (doc)
+        {
+            FollowerProfile? profile;
+            try
+            {
+                profile = JsonSerializer.Deserialize<FollowerProfile>(json, ProfileIo.Options);
+            }
+            catch (JsonException ex)
+            {
+                var errors = new List<ProfileIssue>(badValues);
+                // A bad enum value is what stopped the serializer; its own message would only repeat
+                // it with a C# type name.
+                if (badValues.Count == 0 || !ConversionFailure().IsMatch(ex.Message))
+                    errors.Add(FromJsonException(ex, doc?.RootElement));
+                return new ProfileReadResult(null, errors, unknown);
+            }
+            if (badValues.Count > 0) return new ProfileReadResult(null, badValues, unknown);
+            if (profile is null)
+                return new ProfileReadResult(null,
+                    [new ProfileIssue("", "profile-empty", "The file holds no profile (null or empty JSON).",
+                        "Start from a template: fforge character new --name \"Aria\" --out aria.json")], unknown);
+            return new ProfileReadResult(profile, [], unknown);
+        }
     }
 
-    public static ProfileIssue FromJsonException(JsonException ex)
+    /// <summary>
+    /// Walks <paramref name="element"/> against <paramref name="type"/>: names the type does not
+    /// have go to <paramref name="unknown"/>, enum values it cannot take to <paramref name="badValues"/>.
+    /// Pointers are relative to <paramref name="element"/>.
+    /// </summary>
+    public static void Inspect(JsonElement element, Type type, List<ProfileIssue> unknown, List<ProfileIssue> badValues) =>
+        Inspect(element, type, "", null, unknown, badValues);
+
+    public static ProfileIssue FromJsonException(JsonException ex) => FromJsonException(ex, null);
+
+    /// <param name="root">The parsed document, when available, so the message can quote the bad value.</param>
+    public static ProfileIssue FromJsonException(JsonException ex, JsonElement? root)
     {
         var pointer = PointerFromJsonPath(ex.Path);
         var missing = MissingRequired().Match(ex.Message);
@@ -76,13 +110,71 @@ public static partial class ProfileReader
         var where = ex.LineNumber is { } line
             ? $"line {line + 1}, column {(ex.BytePositionInLine ?? 0) + 1}"
             : "unknown position";
+        var at = pointer.Length > 0 ? $" ({pointer})" : "";
+
+        // "The JSON value could not be converted to System.Boolean." names a C# type; say what the
+        // field takes instead, and quote what it got.
+        var conversion = ConversionFailure().Match(ex.Message);
+        if (conversion.Success)
+        {
+            var got = root is { } r && TryGetAt(r, pointer, out var value) ? Shorten(value.GetRawText()) : null;
+            return new ProfileIssue(pointer, "bad-value",
+                $"{where}{at}: {(got is null ? "this value" : got)} is not valid here; expected {Expected(conversion.Groups[1].Value)}.",
+                "Fix the value at that position. 'fforge schema profile' shows what each property takes.");
+        }
+
         var reason = ex.Message;
         var cut = reason.IndexOf(" Path:", StringComparison.Ordinal);
         if (cut > 0) reason = reason[..cut];
         return new ProfileIssue(pointer, "json-invalid",
-            $"{where}{(pointer.Length > 0 ? $" ({pointer})" : "")}: {reason}",
+            $"{where}{at}: {reason}",
             "Fix the JSON at that position. Enum values are names (\"Trigger\": \"Hello\"); references are objects "
             + "({\"FormKey\": \"013746:Skyrim.esm\"} or {\"FormKey\": \"edid:NordRace\"}).");
+    }
+
+    /// <summary>What a C# type looks like in JSON, for messages.</summary>
+    private static string Expected(string typeName)
+    {
+        var name = typeName.Trim();
+        if (name.StartsWith("System.Nullable`1[", StringComparison.Ordinal)) name = name[18..].TrimEnd(']').Split(',')[0];
+        switch (name)
+        {
+            case "System.Boolean": return "true or false";
+            case "System.String": return "text in quotes";
+            case "System.Byte" or "System.SByte" or "System.Int16" or "System.UInt16" or "System.Int32"
+                or "System.UInt32" or "System.Int64" or "System.UInt64":
+                return "a whole number";
+            case "System.Single" or "System.Double" or "System.Decimal": return "a number";
+        }
+        if (name.Contains("List`1", StringComparison.Ordinal) || name.Contains("[]", StringComparison.Ordinal)
+            || name.Contains("Enumerable`1", StringComparison.Ordinal))
+            return "a list [ ... ]";
+        if (name.Contains("Dictionary`2", StringComparison.Ordinal)) return "an object of named values { ... }";
+        var type = typeof(FollowerProfile).Assembly.GetType(name);
+        if (type is { IsEnum: true })
+        {
+            var names = Enum.GetNames(type);
+            return names.Length <= ProfileValues.ListLimit ? $"one of {string.Join(", ", names)}" : "a value name";
+        }
+        if (type == typeof(RecordRef)) return "a reference {\"FormKey\": \"123ABC:Plugin.esp\"}";
+        return "an object { ... }";
+    }
+
+    private static string Shorten(string raw) => raw.Length <= 60 ? raw : raw[..57] + "...";
+
+    /// <summary>The element at a JSON pointer ("/Dialogue/Lines/0/Trigger").</summary>
+    public static bool TryGetAt(JsonElement root, string pointer, out JsonElement value)
+    {
+        value = root;
+        foreach (var raw in pointer.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var token = raw.Replace("~1", "/").Replace("~0", "~");
+            if (value.ValueKind == JsonValueKind.Object && value.TryGetProperty(token, out var child)) value = child;
+            else if (value.ValueKind == JsonValueKind.Array && int.TryParse(token, out var i) && i >= 0 && i < value.GetArrayLength())
+                value = value[i];
+            else return false;
+        }
+        return true;
     }
 
     /// <summary>"$.Dialogue.Lines[2].Text" or "$['odd.name']" to "/Dialogue/Lines/2/Text".</summary>
@@ -112,22 +204,32 @@ public static partial class ProfileReader
         return string.Concat(tokens.Where(t => t.Length > 0).Select(t => "/" + ProfileWalker.EscapePointer(t)));
     }
 
-    private static void FindUnknown(JsonElement element, Type type, string pointer, List<ProfileIssue> issues)
+    /// <param name="member">The JSON name of the property holding this value (list items keep their list's name).</param>
+    private static void Inspect(JsonElement element, Type type, string pointer, string? member,
+        List<ProfileIssue> unknown, List<ProfileIssue> badValues)
     {
         type = Nullable.GetUnderlyingType(type) ?? type;
+        if (type.IsEnum)
+        {
+            if (element.ValueKind == JsonValueKind.String && element.GetString() is { } text && !ProfileValues.IsValidEnum(type, text))
+                badValues.Add(ProfileValues.EnumProblem(type, text, pointer, member ?? "this"));
+            return;
+        }
         if (element.ValueKind == JsonValueKind.Array)
         {
+            if (type == typeof(string)) return;
             var inner = ProfileWalker.ElementType(type);
             if (inner is null) return;
             var index = 0;
-            foreach (var item in element.EnumerateArray()) FindUnknown(item, inner, $"{pointer}/{index++}", issues);
+            foreach (var item in element.EnumerateArray())
+                Inspect(item, inner, $"{pointer}/{index++}", member, unknown, badValues);
             return;
         }
         if (element.ValueKind != JsonValueKind.Object) return;
         if (ProfileWalker.DictionaryValueType(type) is { } valueType)
         {
             foreach (var p in element.EnumerateObject())
-                FindUnknown(p.Value, valueType, $"{pointer}/{ProfileWalker.EscapePointer(p.Name)}", issues);
+                Inspect(p.Value, valueType, $"{pointer}/{ProfileWalker.EscapePointer(p.Name)}", p.Name, unknown, badValues);
             return;
         }
         if (!ProfileWalker.IsComposite(type) && type != typeof(RecordRef)) return;
@@ -144,50 +246,28 @@ public static partial class ProfileReader
             var childPointer = $"{pointer}/{ProfileWalker.EscapePointer(p.Name)}";
             if (known.TryGetValue(p.Name, out var prop))
             {
-                FindUnknown(p.Value, prop.PropertyType, childPointer, issues);
+                Inspect(p.Value, prop.PropertyType, childPointer, p.Name, unknown, badValues);
                 continue;
             }
             var caseMatch = known.Keys.FirstOrDefault(k => k.Equals(p.Name, StringComparison.OrdinalIgnoreCase));
-            var near = caseMatch ?? NearestName(p.Name, known.Keys);
-            issues.Add(new ProfileIssue(childPointer, "unknown-property",
-                $"'{p.Name}' is not a property of {type.Name}; its value is ignored.",
+            var near = caseMatch ?? ProfileValues.Nearest(p.Name, known.Keys, requireClose: true);
+            unknown.Add(new ProfileIssue(childPointer, "unknown-property",
+                $"'{p.Name}' is not a property of {type.Name}; its value would be ignored.",
                 caseMatch is not null
-                    ? $"Property names are case-sensitive: write \"{caseMatch}\"."
+                    ? $"Did you mean '{caseMatch}'? Property names are case-sensitive."
                     : near is not null
-                        ? $"Did you mean \"{near}\"? 'fforge schema profile' lists every property."
-                        : "Remove it, or check 'fforge schema profile' for the right name."));
+                        ? $"Did you mean '{near}'? 'fforge schema profile' lists every property."
+                        : $"Remove it. {type.Name} has: {string.Join(", ", known.Keys.Order(StringComparer.Ordinal))}."));
         }
     }
 
-    private static string? NearestName(string name, IEnumerable<string> candidates)
-    {
-        string? best = null;
-        var bestDistance = int.MaxValue;
-        foreach (var c in candidates)
-        {
-            var d = Levenshtein(name.ToLowerInvariant(), c.ToLowerInvariant());
-            if (d < bestDistance) (best, bestDistance) = (c, d);
-        }
-        return bestDistance <= Math.Max(2, name.Length / 3) ? best : null;
-    }
-
-    internal static int Levenshtein(string a, string b)
-    {
-        var prev = new int[b.Length + 1];
-        var cur = new int[b.Length + 1];
-        for (var j = 0; j <= b.Length; j++) prev[j] = j;
-        for (var i = 1; i <= a.Length; i++)
-        {
-            cur[0] = i;
-            for (var j = 1; j <= b.Length; j++)
-                cur[j] = Math.Min(Math.Min(prev[j] + 1, cur[j - 1] + 1), prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1));
-            (prev, cur) = (cur, prev);
-        }
-        return prev[b.Length];
-    }
+    internal static int Levenshtein(string a, string b) => ProfileValues.Levenshtein(a, b);
 
     [GeneratedRegex(@"missing required properties including: (.+?)\.?\s*(Path:|$)")]
     private static partial Regex MissingRequired();
+
+    [GeneratedRegex(@"could not be converted to (.+?)\.\s*(Path:|$)")]
+    private static partial Regex ConversionFailure();
 }
 
 /// <summary>The outcome of <see cref="ProfileLinter.Lint"/>.</summary>
@@ -219,15 +299,20 @@ public sealed class ProfileLinter(CatalogDb? catalog, LocationLibrary? locations
         "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
     };
 
-    public ProfileLintReport Lint(string json)
+    /// <param name="unknownPropertiesFail">
+    /// True (validation): a property name the profile does not have is a failure, because the
+    /// serializer would silently drop its value. False (building a profile that already loads):
+    /// a warning, so an older or hand-annotated profile keeps building.
+    /// </param>
+    public ProfileLintReport Lint(string json, bool unknownPropertiesFail = true)
     {
         var failures = new List<ProfileIssue>();
         var warnings = new List<ProfileIssue>();
 
         var read = ProfileReader.Read(json);
-        if (read.Error is not null)
-            return new ProfileLintReport(null, false, [read.Error], [], []);
-        warnings.AddRange(read.UnknownProperties);
+        (unknownPropertiesFail ? failures : warnings).AddRange(read.UnknownProperties);
+        if (read.Errors.Count > 0)
+            return new ProfileLintReport(null, false, [.. read.Errors, .. failures], warnings, []);
         var profile = read.Profile!;
 
         IReadOnlyList<ResolvedReference> resolved = [];
