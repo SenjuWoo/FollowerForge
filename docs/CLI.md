@@ -64,7 +64,8 @@ the expected shape (`123ABC:Plugin.esp`) and a `search` call that finds the reco
 
 Profile problems are reported at their JSON pointer with a code and a fix: a property name the
 profile does not have (`unknown-property`, "Did you mean 'Name'?"), a value a field cannot take
-(`bad-value`, with the nearest valid name and the valid list). `character validate` fails on both.
+(`bad-value`, with the nearest valid name and the valid list), `null` where a value is needed
+(`null-value`). `character validate` fails on all of them.
 `build`, `character build` and `batch` run the same checks before building and stop with exit 6
 on any failure; there an unknown property name is only a warning.
 

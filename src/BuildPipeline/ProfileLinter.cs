@@ -86,7 +86,10 @@ public static partial class ProfileReader
     /// Pointers are relative to <paramref name="element"/>.
     /// </summary>
     public static void Inspect(JsonElement element, Type type, List<ProfileIssue> unknown, List<ProfileIssue> badValues) =>
-        Inspect(element, type, "", null, unknown, badValues);
+        Inspect(element, type, "", null, null, new WalkState(unknown, badValues, new NullabilityInfoContext()));
+
+    /// <summary>Collectors for one walk. NullabilityInfoContext caches per instance and is not thread-safe.</summary>
+    private sealed record WalkState(List<ProfileIssue> Unknown, List<ProfileIssue> BadValues, NullabilityInfoContext Nullability);
 
     public static ProfileIssue FromJsonException(JsonException ex) => FromJsonException(ex, null);
 
@@ -205,14 +208,33 @@ public static partial class ProfileReader
     }
 
     /// <param name="member">The JSON name of the property holding this value (list items keep their list's name).</param>
+    /// <param name="nullability">
+    /// Whether this position may hold null (from the C# nullable annotations), or null when unknown.
+    /// JSON null on a non-nullable member would otherwise load as a null the builder dereferences.
+    /// </param>
     private static void Inspect(JsonElement element, Type type, string pointer, string? member,
-        List<ProfileIssue> unknown, List<ProfileIssue> badValues)
+        NullabilityInfo? nullability, WalkState state)
     {
+        if (element.ValueKind == JsonValueKind.Null)
+        {
+            var allowed = Nullable.GetUnderlyingType(type) is not null
+                          || (!type.IsValueType && nullability is not { ReadState: NullabilityState.NotNull });
+            if (!allowed)
+            {
+                var item = pointer[(pointer.LastIndexOf('/') + 1)..].All(char.IsAsciiDigit) && pointer.Length > 1;
+                state.BadValues.Add(new ProfileIssue(pointer, "null-value",
+                    item ? $"An item of {member ?? "this list"} is null." : $"{member ?? "This value"} cannot be null.",
+                    item
+                        ? "Remove the null from the list, or write the item out."
+                        : "Give it a value ('fforge schema profile' shows what it takes); an optional property can be left out instead."));
+            }
+            return;
+        }
         type = Nullable.GetUnderlyingType(type) ?? type;
         if (type.IsEnum)
         {
             if (element.ValueKind == JsonValueKind.String && element.GetString() is { } text && !ProfileValues.IsValidEnum(type, text))
-                badValues.Add(ProfileValues.EnumProblem(type, text, pointer, member ?? "this"));
+                state.BadValues.Add(ProfileValues.EnumProblem(type, text, pointer, member ?? "this"));
             return;
         }
         if (element.ValueKind == JsonValueKind.Array)
@@ -220,16 +242,19 @@ public static partial class ProfileReader
             if (type == typeof(string)) return;
             var inner = ProfileWalker.ElementType(type);
             if (inner is null) return;
+            var itemNullability = nullability?.ElementType
+                                  ?? (nullability?.GenericTypeArguments is { Length: 1 } args ? args[0] : null);
             var index = 0;
             foreach (var item in element.EnumerateArray())
-                Inspect(item, inner, $"{pointer}/{index++}", member, unknown, badValues);
+                Inspect(item, inner, $"{pointer}/{index++}", member, itemNullability, state);
             return;
         }
         if (element.ValueKind != JsonValueKind.Object) return;
         if (ProfileWalker.DictionaryValueType(type) is { } valueType)
         {
+            var valueNullability = nullability?.GenericTypeArguments is { Length: 2 } args ? args[1] : null;
             foreach (var p in element.EnumerateObject())
-                Inspect(p.Value, valueType, $"{pointer}/{ProfileWalker.EscapePointer(p.Name)}", p.Name, unknown, badValues);
+                Inspect(p.Value, valueType, $"{pointer}/{ProfileWalker.EscapePointer(p.Name)}", p.Name, valueNullability, state);
             return;
         }
         if (!ProfileWalker.IsComposite(type) && type != typeof(RecordRef)) return;
@@ -246,12 +271,14 @@ public static partial class ProfileReader
             var childPointer = $"{pointer}/{ProfileWalker.EscapePointer(p.Name)}";
             if (known.TryGetValue(p.Name, out var prop))
             {
-                Inspect(p.Value, prop.PropertyType, childPointer, p.Name, unknown, badValues);
+                // A computed (get-only) value is ignored on read, so whatever it holds is harmless.
+                if (prop.SetMethod is null) continue;
+                Inspect(p.Value, prop.PropertyType, childPointer, p.Name, state.Nullability.Create(prop), state);
                 continue;
             }
             var caseMatch = known.Keys.FirstOrDefault(k => k.Equals(p.Name, StringComparison.OrdinalIgnoreCase));
             var near = caseMatch ?? ProfileValues.Nearest(p.Name, known.Keys, requireClose: true);
-            unknown.Add(new ProfileIssue(childPointer, "unknown-property",
+            state.Unknown.Add(new ProfileIssue(childPointer, "unknown-property",
                 $"'{p.Name}' is not a property of {type.Name}; its value would be ignored.",
                 caseMatch is not null
                     ? $"Did you mean '{caseMatch}'? Property names are case-sensitive."
