@@ -108,6 +108,170 @@ public sealed class NifHeadFile : IDisposable
     public IReadOnlyList<string> AllTexturePaths() =>
         AllSlots().Select(s => s.Path).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
+    // ---------------------------------------------------------------- nodes
+
+    /// <summary>A NiNode by block id and name, copied out of the native vector.</summary>
+    public readonly record struct NodeInfo(uint Id, string Name);
+
+    /// <summary>Every NiNode except the root, in block order.</summary>
+    public IReadOnlyList<NodeInfo> Nodes()
+    {
+        EnsureLoaded();
+        var header = _nif.GetHeader();
+        var root = _nif.GetRootNode();
+        var rootId = root is null ? uint.MaxValue : header.GetBlockID(root);
+        var result = new List<NodeInfo>();
+        using var nodes = _nif.GetNodes();
+        foreach (var node in nodes)
+        {
+            var id = header.GetBlockID(node);
+            if (id == rootId) continue;
+            result.Add(new NodeInfo(id, node.name?.get() ?? ""));
+        }
+        return result;
+    }
+
+    public string RootName()
+    {
+        EnsureLoaded();
+        return _nif.GetRootNode()?.name?.get() ?? "";
+    }
+
+    /// <summary>Renames a node through the header string table, which every bone list resolves through.</summary>
+    public void RenameNode(uint blockId, string newName) => _nif.SetNodeName(blockId, newName);
+
+    public bool HasNode(string name) => _nif.FindBlockByNameNiNode(name) is not null;
+
+    /// <summary>Parent node name, or null when the node is missing or hangs off the root.</summary>
+    public string? ParentName(string nodeName)
+    {
+        var node = _nif.FindBlockByNameNiNode(nodeName);
+        if (node is null) return null;
+        var parent = _nif.GetParentNode(node);
+        var root = _nif.GetRootNode();
+        if (parent is null || root is null) return null;
+        var header = _nif.GetHeader();
+        return header.GetBlockID(parent) == header.GetBlockID(root) ? null : parent.name?.get();
+    }
+
+    // nifly's Matrix3 exposes no element access, so transforms are carried as MatTransform objects.
+    // Each one owns its own native copy, which is what lets a transform read from one file be
+    // written into another.
+
+    /// <summary>A node's transform relative to its parent.</summary>
+    public MatTransform TransformToParent(string nodeName)
+    {
+        var t = new MatTransform();
+        _nif.GetNodeTransformToParent(nodeName, t);
+        return t;
+    }
+
+    /// <summary>A node's transform relative to the file's root.</summary>
+    public MatTransform TransformToRoot(string nodeName)
+    {
+        var t = new MatTransform();
+        _nif.GetNodeTransformToGlobal(nodeName, t);
+        return t;
+    }
+
+    public void SetTransformToParent(string nodeName, MatTransform transform) =>
+        _nif.SetNodeTransformToParent(nodeName, transform);
+
+    /// <summary>Moves a node under another node, or under the root when <paramref name="parentName"/> is null.</summary>
+    public void SetParent(string nodeName, string? parentName)
+    {
+        var node = _nif.FindBlockByNameNiNode(nodeName) ?? throw new InvalidOperationException($"No node '{nodeName}'");
+        var parent = parentName is null ? _nif.GetRootNode() : _nif.FindBlockByNameNiNode(parentName);
+        if (parent is null) throw new InvalidOperationException($"No parent node '{parentName}'");
+        _nif.SetParentNode(node, parent);
+    }
+
+    /// <summary>Adds an empty node under <paramref name="parentName"/> (the root when null).</summary>
+    public void AddNode(string name, MatTransform transform, string? parentName)
+    {
+        var parent = parentName is null ? _nif.GetRootNode() : _nif.FindBlockByNameNiNode(parentName);
+        _nif.AddNode(name, transform, parent);
+    }
+
+    /// <summary>Bones a skinned shape is bound to, by name.</summary>
+    public IReadOnlyList<string> BoneNames(NiShape shape)
+    {
+        using var bones = new vectorstring();
+        _nif.GetShapeBoneList(shape, bones);
+        return [.. bones];
+    }
+
+    // ---------------------------------------------------------------- string extra data
+
+    /// <summary>Every NiStringExtraData with this name anywhere in the file: (owner is irrelevant here) value.</summary>
+    public IReadOnlyList<string> StringExtraData(string name)
+    {
+        EnsureLoaded();
+        var header = _nif.GetHeader();
+        var result = new List<string>();
+        for (uint i = 0; i < header.GetNumBlocks(); i++)
+            if (header.GetBlockById(i) is NiStringExtraData data && data.name?.get() == name)
+                result.Add(data.stringData?.get() ?? "");
+        return result;
+    }
+
+    /// <summary>NiStringExtraData of this name attached directly to the root node.</summary>
+    public IReadOnlyList<string> RootStringExtraData(string name)
+    {
+        EnsureLoaded();
+        var root = _nif.GetRootNode();
+        if (root is null) return [];
+        var header = _nif.GetHeader();
+        var result = new List<string>();
+        using var indices = new vectoruint32();
+        root.extraDataRefs.GetIndices(indices);
+        foreach (var index in indices)
+            if (header.GetBlockById(index) is NiStringExtraData data && data.name?.get() == name)
+                result.Add(data.stringData?.get() ?? "");
+        return result;
+    }
+
+    public void AddRootStringExtraData(string name, string value)
+    {
+        var root = _nif.GetRootNode() ?? throw new InvalidOperationException("NIF has no root node");
+        _nif.AddStringExtraDataToNode((int)_nif.GetHeader().GetBlockID(root), name, value);
+    }
+
+    // ---------------------------------------------------------------- hair tint
+
+    /// <summary>BSLightingShaderProperty shader type 6, "Hair Tint".</summary>
+    public const uint HairTintShaderType = 6;
+
+    /// <summary>
+    /// The shape's lighting shader. NifFile.GetShader hands back a plain NiShader wrapper that never
+    /// matches the derived type, so the block is fetched through the header, which returns it typed.
+    /// </summary>
+    private BSLightingShaderProperty? LightingShader(NiShape shape)
+    {
+        using var shaderRef = shape.ShaderPropertyRef();
+        return shaderRef.IsEmpty() ? null : _nif.GetHeader().GetBlockById(shaderRef.index) as BSLightingShaderProperty;
+    }
+
+    public bool IsHairTint(NiShape shape) =>
+        LightingShader(shape) is { } shader && shader.GetShaderType() == HairTintShaderType;
+
+    public (float R, float G, float B)? HairTint(NiShape shape)
+    {
+        if (LightingShader(shape) is not { } shader || shader.GetShaderType() != HairTintShaderType)
+            return null;
+        var c = shader.hairTintColor;
+        return (c.x, c.y, c.z);
+    }
+
+    /// <summary>Writes the "Hair Tint Color" the Creation Kit bakes from the NPC's hair colour form.</summary>
+    public bool SetHairTint(NiShape shape, float r, float g, float b)
+    {
+        if (LightingShader(shape) is not { } shader || shader.GetShaderType() != HairTintShaderType)
+            return false;
+        shader.hairTintColor = new Vector3 { x = r, y = g, z = b };
+        return true;
+    }
+
     /// <summary>Non-destructive save: no optimization, no block reordering — unknown blocks preserved.</summary>
     public void Save(string path)
     {
