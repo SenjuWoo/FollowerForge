@@ -3,7 +3,18 @@
 Short, user-facing notes for recent versions, moved here from the README. The full history is in
 [`CHANGELOG.txt`](../CHANGELOG.txt).
 
-## Notes in 3.9.0 (source tree; not released yet)
+## Notes in 4.0.0
+
+- **The window, reworked.** Home shows your followers as cards; a slim rail holds nine pages; Settings holds theme, mode, mod manager and paths; a live character card shows what is missing and carries Build
+- **She has a story**, and a page for it (Story & lines, with CSV/JSON import and export): summary, backstory, traits, likes, dislikes, speech style, a secret that is never printed, and a journal book when a backstory is written
+- **Lines that depend on the moment**: place, indoors or outdoors, time of day, weather, sneaking, health, quest progress, relationship rank, a chance and a cooldown, plus fifteen more moments to speak at, conversations and follow-up choices
+- **Event commentary (experimental)** and **affinity**; a follower without commentary gets no script
+- **Places: 4,018 on the test load order, up from 178.** The scan reads the base game and DLC, with a category for every place
+- **Heads exported with Faster HDT-SMP** are repaired at build time, and the hair tint is written from the preset. Neither is confirmed in game
+- **Command line rebuilt for scripts and agents**: `--json` on every command, fixed exit codes, `doctor`, `capabilities`, `schema`, `character` and `lines`
+- **One source tree** and a reproducible release: the same commit gives the same zip. A build no longer fails at random with "Access to the path is denied"
+
+## Notes in 3.9.0 (never published on its own; shipped with 4.0.0)
 
 - **Your followers** on the Studio page: open, rebuild, pack and repair the followers you already built
 - Packages keep their notes in `Data\FollowerForge\<plugin>\`; two followers no longer conflict in Vortex or MO2
