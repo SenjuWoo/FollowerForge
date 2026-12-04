@@ -110,8 +110,8 @@ public sealed class CliAuthoringTests : IDisposable
             .Replace("\"Protected\"", "\"protected\"").Replace("\"Female\"", "\"Femal\"");
         var read = ProfileReader.Read(json);
         Assert.Null(read.Error);
-        Assert.Contains(read.UnknownProperties, u => u.Path == "/protected" && u.Fix.Contains("\"Protected\""));
-        Assert.Contains(read.UnknownProperties, u => u.Path == "/Femal" && u.Fix.Contains("\"Female\""));
+        Assert.Contains(read.UnknownProperties, u => u.Path == "/protected" && u.Fix.Contains("Did you mean 'Protected'?"));
+        Assert.Contains(read.UnknownProperties, u => u.Path == "/Femal" && u.Fix.Contains("Did you mean 'Female'?"));
 
         // A profile FollowerForge saved (computed values such as IsUsable included) reads clean.
         var saved = ProfileReader.Read(JsonSerializer.Serialize(CharacterTemplates.New("S", CharacterArchetype.Healer, false), ProfileIo.Options));
