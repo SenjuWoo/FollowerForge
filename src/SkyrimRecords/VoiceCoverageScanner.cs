@@ -252,7 +252,11 @@ public sealed class VoiceCoverageScanner(ILogger log)
     {
         var target = path ?? DefaultPath;
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.WriteAllText(target, JsonSerializer.Serialize(library, Json));
+        // Written beside the target and swapped in: builds read this file while the wizard or the
+        // CLI may be rescanning, and must see the old library or the new one, never half of one.
+        var temp = target + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllText(temp, JsonSerializer.Serialize(library, Json));
+        File.Move(temp, target, overwrite: true);
     }
 
     public static VoiceCoverageLibrary? Load(string? path = null)
@@ -263,9 +267,11 @@ public sealed class VoiceCoverageScanner(ILogger log)
         {
             return JsonSerializer.Deserialize<VoiceCoverageLibrary>(File.ReadAllText(target), Json);
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            return null;   // a corrupt cache is rebuilt, never crashes the wizard
+            // A corrupt cache, or one locked by a scan that is writing it, is rebuilt; it never
+            // crashes the wizard or a build.
+            return null;
         }
     }
 }
