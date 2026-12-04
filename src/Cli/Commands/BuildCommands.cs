@@ -36,19 +36,20 @@ public static class BuildCommands
     public static int Build(CommandContext ctx)
     {
         var profilePath = ctx.RequireFile("profile", "fforge build --profile follower.json");
-        var profile = Profiles.Load(ctx, profilePath);
-        // --face <ExportName> overrides the profile's CharGen appearance for a quick FaceGen build.
-        if (ctx.Get("face") is { } faceName)
-            profile = profile with { Appearance = profile.Appearance with { CharGenExportName = faceName } };
 
         CatalogDb? catalog = ctx.TryOpenCatalogue();
         try
         {
-            var (resolvedProfile, resolved) = Profiles.ResolveReferences(ctx, profile, catalog, profilePath);
-            profile = resolvedProfile;
+            // The same check as `character validate`, before anything is built: a profile it
+            // rejects stops here with exit 6 and every failure, never half-built or as exit 70.
+            var (profile, resolved) = Profiles.Gate(ctx, File.ReadAllText(profilePath), profilePath, catalog);
+            // --face <ExportName> overrides the profile's CharGen appearance for a quick FaceGen build.
+            if (ctx.Get("face") is { } faceName)
+                profile = profile with { Appearance = profile.Appearance with { CharGenExportName = faceName } };
             var env = ctx.DiscoverEnvironment();
 
-            var result = new FollowerBuilder(ctx.Log).Build(profile, env, ctx.WorkspaceRoot, location: null, catalog);
+            var result = Guarded(ctx, profilePath,
+                () => new FollowerBuilder(ctx.Log).Build(profile, env, ctx.WorkspaceRoot, location: null, catalog));
             var o = ctx.Out;
             o.WriteLine();
             o.WriteLine($"Follower : {result.Manifest.Name}");
@@ -63,14 +64,15 @@ public static class BuildCommands
             string? zip = null;
             if (result.Success && ctx.Has("zip"))
             {
-                zip = new VortexPackager(ctx.Log).Package(result.OutputDirectory, Path.GetFileNameWithoutExtension(profile.PluginName));
+                zip = Guarded(ctx, profilePath,
+                    () => new VortexPackager(ctx.Log).Package(result.OutputDirectory, Path.GetFileNameWithoutExtension(profile.PluginName)));
                 o.WriteLine($"Package  : {zip}");
             }
             DeterminismData? determinism = null;
             var exit = result.Success ? ExitCodes.Ok : ExitCodes.BuildFailed;
             if (result.Success && ctx.Has("verify-deterministic"))
             {
-                var det = new DeterminismVerifier(ctx.Log).Verify(profile, env, location: null, catalog);
+                var det = Guarded(ctx, profilePath, () => new DeterminismVerifier(ctx.Log).Verify(profile, env, location: null, catalog));
                 o.WriteLine($"Rebuild  : {(det.Identical ? "DETERMINISTIC (byte-identical)" : "NON-DETERMINISTIC!")}  {det.HashA[..16]}");
                 determinism = new DeterminismData(det.Identical, det.HashA, det.HashB);
                 if (!det.Identical) exit = ExitCodes.GateFailed;
@@ -128,12 +130,15 @@ public static class BuildCommands
         CatalogDb? catalog = ctx.TryOpenCatalogue();
         try
         {
+            // Every profile passes the validation gate before the first one is built, so a batch
+            // never stops halfway through on a profile that could have been rejected up front.
             var resolved = new List<FollowerProfile>();
             foreach (var p in profiles)
-                resolved.Add(Profiles.ResolveReferences(ctx, p, catalog, p.Name).Profile);
+                resolved.Add(Profiles.Gate(ctx, JsonSerializer.Serialize(p, ProfileIo.Options), $"Profile '{p.Name}' in {profilesPath}",
+                    catalog, example: "fforge character validate --file <that profile>.json --json").Profile);
             var env = ctx.DiscoverEnvironment();
 
-            var result = new BatchBuilder(ctx.Log).Build(resolved, env, ctx.WorkspaceRoot, catalog);
+            var result = Guarded(ctx, profilesPath, () => new BatchBuilder(ctx.Log).Build(resolved, env, ctx.WorkspaceRoot, catalog));
             ctx.Out.WriteLine();
             ctx.Out.WriteLine($"=== Batch: {result.Succeeded}/{result.Items.Count} succeeded ===");
             foreach (var item in result.Items)
@@ -189,10 +194,33 @@ public static class BuildCommands
             : ctx.Fail(ExitCodes.GateFailed, "gate-failed", $"{Path.GetFileName(path)} failed the ship gate.", "See the error findings.");
     }
 
+    /// <summary>
+    /// Input the gate cannot foresee (a path the builder rejects, a file another program holds open)
+    /// stops the build with exit 5 and a message instead of exit 70: it is not a FollowerForge bug.
+    /// The stack trace still goes to the log file.
+    /// </summary>
+    private static T Guarded<T>(CommandContext ctx, string source, Func<T> work)
+    {
+        try
+        {
+            return work();
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
+        {
+            ctx.Log.ForContext(CliLogging.FileOnlyProperty, true).Error(ex, "Build of {Source} stopped", source);
+            throw new CliException(ExitCodes.BuildFailed, "build-stopped",
+                $"{source}: the build stopped: {ex.Message}",
+                ex is ArgumentException
+                    ? "The profile holds a value the builder cannot use. 'fforge character validate' names most of these; the log file has the details."
+                    : "A file or folder could not be read or written: close programs holding it (the game, a mod manager, an editor) and check the disk has room.",
+                $"fforge character validate --file {Quote(source)} --json");
+        }
+    }
+
     private static string Quote(string s) => s.Contains(' ') ? $"\"{s}\"" : s;
 }
 
-/// <summary>Profile loading shared by build, batch and the authoring commands.</summary>
+/// <summary>Profile loading and checking shared by build, batch and the authoring commands.</summary>
 internal static class Profiles
 {
     /// <summary>Reads a profile; a JSON problem becomes a usage error with line, column and pointer.</summary>
@@ -200,38 +228,81 @@ internal static class Profiles
     {
         var read = ProfileReader.Read(File.ReadAllText(path));
         if (read.Error is { } e)
+        {
+            foreach (var issue in read.Errors)
+                ctx.Findings.Add(new CliFinding("error", issue.Code, $"{issue.Message} {issue.Fix}", issue.Path));
             throw CliException.Usage(e.Code == "required-missing" ? "profile-incomplete" : "profile-invalid",
                 $"{path}: {e.Message}", e.Fix, $"fforge character validate --file {Quote(path)}");
+        }
         foreach (var u in read.UnknownProperties)
+        {
+            ctx.Err.WriteLine($"warning[{u.Code}] {u.Path}: {u.Message} {u.Fix}");
             ctx.Findings.Add(new CliFinding("warning", u.Code, u.Message + " " + u.Fix, u.Path));
+        }
         return read.Profile!;
     }
 
     /// <summary>
-    /// Rewrites edid: references to FormKeys when the profile has any. Needs the catalogue (exit 4
-    /// with the fix when missing); an unresolved name fails the gate (exit 6) with every problem listed.
+    /// Runs the profile linter with the location library and xVASynth this machine has (the same
+    /// inputs the build uses unless overridden by --library / --xvasynth).
     /// </summary>
-    public static (FollowerProfile Profile, IReadOnlyList<ResolvedReference> Resolved) ResolveReferences(
-        CommandContext ctx, FollowerProfile profile, CatalogDb? catalog, string source)
+    public static ProfileLintReport Lint(CommandContext ctx, string json, CatalogDb? catalog, bool unknownPropertiesFail,
+        out LocationLibrary? library, out VoiceModelCatalog voices)
     {
-        if (!ProfileReferenceResolver.HasEditorIdReferences(profile)) return (profile, []);
-        if (catalog is null) throw ctx.MissingCatalogue(ctx.DbPath, $"{source} uses edid: references");
-        var resolution = new ProfileReferenceResolver(catalog).Resolve(profile);
-        if (resolution.Success)
+        library = null;
+        var libraryPath = ctx.Get("library") ?? LocationLibraryBuilder.DefaultPath;
+        try
         {
-            foreach (var r in resolution.Resolved)
-                ctx.Log.Information("Resolved {Reference} at {Pointer} to {FormKey}", r.Reference, r.Pointer, r.FormKey);
-            return (resolution.Profile, resolution.Resolved);
+            library = LocationLibraryBuilder.Load(libraryPath);
         }
-        foreach (var p in resolution.Problems)
-            ctx.Findings.Add(new CliFinding("error", p.Code, $"{p.Message} {p.Fix}", p.Pointer + "/FormKey"));
-        var first = resolution.Problems[0];
-        throw new CliException(ExitCodes.GateFailed, "references-unresolved",
-            $"{source}: {resolution.Problems.Count} edid: reference(s) could not be resolved. First, at {first.Pointer}: {first.Message}",
-            first.Fix,
-            $"fforge character validate --file {Quote(source)}",
-            new { problems = resolution.Problems });
+        catch (JsonException)
+        {
+            ctx.Findings.Add(new CliFinding("warning", "location-library-unreadable",
+                $"The location library at {libraryPath} cannot be read; run 'fforge locations --scan'."));
+        }
+        voices = new VoiceModelCatalog(ctx.Get("xvasynth"));
+        return new ProfileLinter(catalog, library, voices).Lint(json, unknownPropertiesFail);
     }
+
+    /// <summary>
+    /// The build gate: the `character validate` checks, run before anything is built. Failures stop
+    /// the command with exit 6 and every failure (pointer, code, fix) on stderr and in the envelope;
+    /// unknown property names only warn here, so profiles that built before keep building. Returns
+    /// the profile with edid: references resolved.
+    /// </summary>
+    public static (FollowerProfile Profile, IReadOnlyList<ResolvedReference> Resolved) Gate(
+        CommandContext ctx, string json, string source, CatalogDb? catalog, string? example = null)
+    {
+        var report = Lint(ctx, json, catalog, unknownPropertiesFail: false, out _, out _);
+        if (report.NeedsCatalogue) throw ctx.MissingCatalogue(ctx.DbPath, $"{source} uses edid: references");
+
+        foreach (var w in report.Warnings)
+        {
+            ctx.Err.WriteLine($"warning[{w.Code}] {Pointer(w.Path)}: {w.Message} {w.Fix}");
+            ctx.Findings.Add(new CliFinding("warning", w.Code, $"{w.Message} {w.Fix}", w.Path));
+        }
+        if (report.Failures.Count > 0)
+        {
+            ctx.Err.WriteLine($"{source}: {report.Failures.Count} problem(s); nothing was built.");
+            foreach (var f in report.Failures)
+            {
+                ctx.Err.WriteLine($"  FAIL {f.Code} at {Pointer(f.Path)}: {f.Message}");
+                ctx.Err.WriteLine($"       fix: {f.Fix}");
+                ctx.Findings.Add(new CliFinding("error", f.Code, $"{f.Message} {f.Fix}", f.Path));
+            }
+            var first = report.Failures[0];
+            throw new CliException(ExitCodes.GateFailed, "validation-failed",
+                $"{source}: {report.Failures.Count} problem(s) found before building; first at {Pointer(first.Path)}: {first.Message}",
+                first.Fix,
+                example ?? $"fforge character validate --file {Quote(source)} --json",
+                new { failures = report.Failures, warnings = report.Warnings });
+        }
+        foreach (var r in report.Resolved)
+            ctx.Log.Information("Resolved {Reference} at {Pointer} to {FormKey}", r.Reference, r.Pointer, r.FormKey);
+        return (report.Profile!, report.Resolved);
+    }
+
+    public static string Pointer(string p) => p.Length == 0 ? "/" : p;
 
     private static string Quote(string s) => s.Contains(' ') ? $"\"{s}\"" : s;
 }
