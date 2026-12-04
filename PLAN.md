@@ -1,0 +1,48 @@
+# FollowerForge 4.0.0 plan
+
+Goal: one source tree, the open user reports fixed, a decluttered window, a machine-readable CLI an
+AI agent can drive, and followers with real character depth (story, conditional lines, event
+commentary, affinity). Earlier plans: `docs/history/PLAN-through-3.9.md`.
+
+Status values: `pending`, `in-progress`, `complete` (Verify passed; Evidence records the command,
+commit and exit code), `blocked`.
+
+| ID | Task | Status | Depends on | Verify | Evidence |
+|----|------|--------|-----------|--------|----------|
+| R1 | Single source tree at the repository root; CI and Dependabot follow it | complete | - | cmd:`dotnet build src/FollowerForge.slnx -c Release` | cmd @ abe392c exit=0, 0 warnings |
+| R2 | Test suite is deterministic (2 tests failed in 1 of 3 baseline runs; 1 test read a frozen snapshot folder) | pending | R1 | cmd:`dotnet test src/Tests -c Release` x5 | - |
+| E1 | Spawn locations: base-game places, map markers, door arrival points, outdoor grid cells, place categories (farm, inn, city ...) | pending | R1 | cmd:`fforge locations --scan --json` on the real load order | - |
+| E2 | Exported heads: undo Faster HDT-SMP's runtime bone renames so SMP hair and SMP heads work on the follower | pending | R1 | cmd:`dotnet test src/Tests --filter FaceGen` | - |
+| E3 | Hair colour: write the preset's hair colour so the head and record agree; report hair texture paths that do not resolve | pending | R1 | cmd:`dotnet test src/Tests --filter Hair` | - |
+| E4 | Dependencies current (Avalonia 12.2.x, Serilog, xunit); closes Dependabot PR 12 | pending | R1 | cmd:`dotnet list src/FollowerForge.slnx package --outdated` | - |
+| C1 | Character depth in the profile: story, traits, conditional lines (place, time, weather, state, affinity, quest), dialogue trees, more trigger subtypes | pending | R1 | cmd:`dotnet test src/Tests --filter Dialogue` | - |
+| C2 | Event commentary and affinity script (location change, fast travel, sleep, level, combat won, low health), compiled `.pex` shipped as a resource | pending | C1 | cmd:`dotnet test src/Tests --filter Commentary` | - |
+| C3 | Backstory book in her inventory | pending | C1 | cmd:`dotnet test src/Tests --filter Book` | - |
+| A1 | CLI: `--json` on every command, stable exit codes, `--help`, errors that show a working call, `doctor`, `schema`, `verify` | pending | C1 | cmd:`fforge doctor --json` | - |
+| A2 | AI authoring: `character new/validate/apply`, catalogue queries in JSON, `AGENTS.md` + a lean skill | pending | A1 | cmd:`fforge character validate --file sample.json --json` | - |
+| U1 | Window rework: library home, slim navigation, live character card, story and lines editor, settings out of the sidebar | pending | C1, E1 | file:`tools/UiScreenshots/shots/*.png` reviewed | - |
+| P1 | Reproducible publish: checksums, manifest, build receipt | pending | A1, U1 | cmd:`Publish-FollowerForge.ps1` twice, same hash | - |
+| P2 | Docs, changelog, STATE, release v4.0.0, issue and PR replies | pending | all | cmd:`gh release view v4.0.0` | - |
+
+## Decisions
+
+- Snapshot folders end with 3.9.0. Git tags are the rollback; the 30 frozen folders stay tracked
+  until the owner agrees to remove them from the tree.
+- "Level 100+" (Nexus, 2026-11-15) matches the pre-3.8.0 double-scaled multiplier (16.96 x player
+  level). `FollowerCompiler.cs` writes the multiplier once since 3.8.0; a rebuild or `repair` fixes it.
+- "Runs on the spot" was speed multiplier 0 (fixed 3.8.0). One report traced it to a pair of boots;
+  not reproducible without the item.
+
+## Findings (baseline 2026-12-04, commit 4700efb)
+
+- Tests: 674/674, 672/674, 674/674 over three runs. Intermittent:
+  `Phase4Tests.SharedHubFollower_MastersTheHub`,
+  `FollowerToolsTests.Pack_RefusesTwoFollowersWithTheSamePlugin_AndWritesNothing`.
+- `FieldMigrationLedgerTests` reads a frozen snapshot folder by relative path.
+- CLI: `--help` prints "Unknown command" and exits 2; no JSON output on any command but `env --json FILE`;
+  log lines share stdout with results.
+- `LocationScanner.IsBaseGame` skips Skyrim.esm and the DLC, and `SpawnLocation.Placeable` rejects
+  outdoor grid cells: 178 places on a reporter's load order, one of them vanilla.
+- Working tree 7.05 GB, of which 6.77 GB was bin/obj/dist inside frozen snapshot folders.
+- Outdated: Avalonia 12.1.6 -> 12.2.1, Serilog 4.4.0 -> 4.4.2, Serilog.Sinks.File 7 -> 8,
+  Serilog.Sinks.Console 6.1.1 -> 6.1.2, xunit runner/mtp-off patch updates. No vulnerable packages.
