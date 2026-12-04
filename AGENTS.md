@@ -21,8 +21,9 @@ dotnet test src/Tests -c Release
 .\Build-FollowerForge.ps1    # clean build + tests + CLI boot check
 ```
 
-- Plan and status: `PLAN.md` (task table with evidence). Decisions: `DECISIONS.md`. Changes:
-  `CHANGELOG.txt`, version in `VERSION.txt`.
+- Ownership and layout: `WORKSPACE_OWNERSHIP.md`. Plan: `PLAN.md` (task table with evidence).
+  Progress: `STATE.md`. Decisions: `DECISIONS.md`. Changes: `CHANGELOG.txt`. Version:
+  `VERSION.txt` and `src/Directory.Build.props`.
 - One source tree at the root (`src/`). The `Follower Forge 3.x` / `FollowerForge 3.x` folders are
   frozen history: never edit them, never add a new version folder. Git tags are the rollback.
 - The CLI is table-driven: add a command in `src/Cli/Core/CommandTable.cs` (options, examples,
