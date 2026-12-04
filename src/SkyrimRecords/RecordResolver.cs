@@ -136,7 +136,8 @@ public sealed class RecordResolver(string gameDataPath, ILogger log) : IDisposab
 
         return new HeadPartFacts(match.EditorID, match.Type.ToString(),
             match.Model?.File.GivenPath, listFormKey, listEditorId, races, overriddenBy, partOverriddenBy,
-            OverrideUnchecked: overrideUnchecked);
+            OverrideUnchecked: overrideUnchecked,
+            ExtraParts: match.ExtraParts.Select(part => part.FormKey.ToString()).ToList());
     }
 
     private ISkyrimModDisposableGetter? Open(ModKey modKey)
@@ -203,4 +204,9 @@ public sealed record HeadPartFacts(
     /// <summary>The plugin that was searched, for the message.</summary>
     string? MissingIn = null,
     /// <summary>True when that plugin file itself is absent, not merely short of the record.</summary>
-    bool MissingPlugin = false);
+    bool MissingPlugin = false,
+    /// <summary>
+    /// Head parts this one brings along (HDPT ExtraParts, e.g. a hairline under a hair). The game
+    /// loads them with the part, so their meshes matter to FaceGen as much as the part's own.
+    /// </summary>
+    IReadOnlyList<string>? ExtraParts = null);

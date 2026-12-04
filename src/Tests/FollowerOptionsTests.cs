@@ -96,6 +96,38 @@ public sealed class FollowerOptionsTests
         Assert.Single(npc.Items!);
     }
 
+    /// <summary>
+    /// RaceMenu's hairColor is 0x00RRGGBB (read from real presets). A swapped channel order turns
+    /// red hair blue in game, so each pure channel is checked through a written and reopened plugin.
+    /// </summary>
+    [Theory]
+    [InlineData(0xFFFF0000u, 255, 0, 0)]
+    [InlineData(0xFF00FF00u, 0, 255, 0)]
+    [InlineData(0xFF0000FFu, 0, 0, 255)]
+    [InlineData(0x00BBA58Bu, 0xBB, 0xA5, 0x8B)]
+    public void HairColor_KeepsItsChannelOrder_ThroughAWrittenPlugin(uint argb, int r, int g, int b)
+    {
+        var result = new FollowerCompiler(Log).Compile(Base("Hair Order") with
+        {
+            Appearance = new AppearanceSpec { HairColorArgb = argb },
+        }, location: null);
+        var dir = Path.Combine(Path.GetTempPath(), "ff_hair_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, result.Mod.ModKey.FileName);
+            result.Mod.WriteToBinary(path);
+            using var reopened = SkyrimMod.CreateFromBinaryOverlay(path, SkyrimRelease.SkyrimSE);
+            var color = Assert.Single(reopened.Colors).Color;
+            Assert.Equal((r, g, b), ((int)color.R, (int)color.G, (int)color.B));
+            Assert.Equal(reopened.Colors.First().FormKey, reopened.Npcs.First().HairColor.FormKey);
+        }
+        finally
+        {
+            Directory.Delete(dir, true);
+        }
+    }
+
     [Fact]
     public void RaceMenuRecordAppearance_ReachesTheNpcAndHairColorRecord()
     {
