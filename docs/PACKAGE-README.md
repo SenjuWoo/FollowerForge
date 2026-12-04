@@ -175,7 +175,7 @@ Not claimed:
 
 ## Build from source
 
-The source repository is one tree (`src/`, `tools/`, `docs/`); older `FollowerForge 3.x` folders are frozen history and Git tags are the rollback. Needs the .NET 10 SDK.
+The source repository is one tree (`src/`, `tools/`, `docs/`); Git tags are the rollback. Needs the .NET 10 SDK.
 
 ```powershell
 .\Build-FollowerForge.ps1

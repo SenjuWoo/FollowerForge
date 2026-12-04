@@ -147,7 +147,7 @@ Optional integrations include xVASynth, dialogue overhauls, High Poly Head, and 
 
 ## Build from source
 
-The repository is one source tree: `src/`, `tools/` and `docs/` at the root. Older `FollowerForge 3.x` folders are frozen history, and Git tags are the rollback. Needs the .NET 10 SDK.
+The repository is one source tree: `src/`, `tools/` and `docs/` at the root. Git tags are the rollback. Needs the .NET 10 SDK.
 
 ```powershell
 .\Build-FollowerForge.ps1

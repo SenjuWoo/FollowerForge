@@ -2,7 +2,7 @@
 
 ## 2026-12-04 - 4.0.0
 
-- One source tree at the repository root. Version folders end with 3.9.0; Git tags are the rollback. The 30 frozen folders stay tracked until the owner agrees to remove them.
+- One source tree at the repository root. Version folders end with 3.9.0; Git tags are the rollback. The 30 old version folders were removed from the tree on 2026-12-05 with the owner's agreement; the tag `history-version-folders` is the last commit that holds them.
 - 4.0.0, not 3.10: the repository layout, the command line's exit codes for errors and the profile all changed.
 - The window keeps its code-behind design. The shell and pages were rebuilt around it; a rewrite to another UI pattern would have risked every working page for no user-visible gain.
 - The command line keeps its own small parser, now driven by one command table that also generates help, `capabilities` and the reference half of `docs/CLI.md`. A parser library would have added start-up time and a dependency for nothing the table does not do.

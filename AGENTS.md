@@ -24,8 +24,8 @@ dotnet test src/Tests -c Release
 - Ownership and layout: `WORKSPACE_OWNERSHIP.md`. Plan: `PLAN.md` (task table with evidence).
   Progress: `STATE.md`. Decisions: `DECISIONS.md`. Changes: `CHANGELOG.txt`. Version:
   `VERSION.txt` and `src/Directory.Build.props`.
-- One source tree at the root (`src/`). The `Follower Forge 3.x` / `FollowerForge 3.x` folders are
-  frozen history: never edit them, never add a new version folder. Git tags are the rollback.
+- One source tree at the root (`src/`). Never add a version folder; Git tags are the rollback.
+  The old per-version folders are in the tag `history-version-folders`.
 - The CLI is table-driven: add a command in `src/Cli/Core/CommandTable.cs` (options, examples,
   exit codes) with its handler under `src/Cli/Commands/`, then regenerate the reference in
   `docs/CLI.md` (`fforge help --markdown`). Help, `capabilities` and `schema` must not load

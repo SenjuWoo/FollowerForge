@@ -209,8 +209,8 @@ if (-not $Quick) {
 # ---- 5. Privacy ---------------------------------------------------------------------------------
 # Tracked text must not carry a home folder, the login or machine name of whoever runs this, a
 # personal e-mail address or a credential. Patterns are generic; nothing personal is written here.
-# The frozen version folders (history, kept until the owner removes them) are reported as a count,
-# not failed: their old paths are already published and cannot be fixed without rewriting history.
+# Per-version folders, should one ever come back, are reported as a count, not failed. The old
+# ones were removed from the tree; the tag history-version-folders holds them.
 if (-not $Quick) {
     Write-Host '-- privacy'
     $before = $failures.Count

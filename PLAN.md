@@ -26,8 +26,8 @@ commit and exit code), `blocked`.
 
 ## Decisions
 
-- Snapshot folders end with 3.9.0. Git tags are the rollback; the 30 frozen folders stay tracked
-  until the owner agrees to remove them from the tree.
+- Snapshot folders end with 3.9.0. Git tags are the rollback. The 30 old folders were removed on
+  2026-12-05 (owner agreed); tag `history-version-folders` holds the last commit with them.
 - "Level 100+" (Nexus, 2026-11-15) matches the pre-3.8.0 double-scaled multiplier (16.96 x player
   level). `FollowerCompiler.cs` writes the multiplier once since 3.8.0; a rebuild or `repair` fixes it.
 - "Runs on the spot" was speed multiplier 0 (fixed 3.8.0). One report traced it to a pair of boots;
