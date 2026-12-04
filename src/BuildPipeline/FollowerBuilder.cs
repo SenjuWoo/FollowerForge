@@ -108,7 +108,7 @@ public sealed class FollowerBuilder(ILogger log)
         ICellGetter? cellSource = null;
         if (location is not null)
         {
-            cellSource = cellSources.Resolve(Mutagen.Bethesda.Plugins.FormKey.Factory(location.CellFormKey));
+            cellSource = cellSources.Resolve(Mutagen.Bethesda.Plugins.FormKey.Factory(location.PlacementCellFormKey));
             if (cellSource is null)
                 report.Add(ValidationSeverity.Warning, "LOCATION_CELL_UNREADABLE",
                     $"Could not read '{location.Display}' from {location.RequiredPlugin}; " +
@@ -215,7 +215,7 @@ public sealed class FollowerBuilder(ILogger log)
         WriteCommentaryScript(profile, compiled, staging, report);
 
         // 5. FaceGen dirty-swap (optional — only when the profile names a CharGen export).
-        var faceGen = RunFaceGen(profile, compiled, env, staging, report, catalog);
+        var faceGen = RunFaceGen(profile, compiled, env, staging, report, catalog, resolver);
 
         // 5b. Appearance assets: swap in free modder's resources, or copy into the author's own
         //     hub (which requires a written redistribution declaration).
@@ -292,7 +292,8 @@ public sealed class FollowerBuilder(ILogger log)
         if (!match.Placeable)
         {
             report.Add(ValidationSeverity.Error, "LOCATION_NOT_PLACEABLE",
-                $"'{match.Display}' is an outdoor grid cell; pick an interior or a persistent exterior spot.");
+                $"'{match.Display}' is an outdoor grid cell from an older library; rescan the locations " +
+                "('FollowerForge.Cli.exe locations --scan') or pick another place.");
             return null;
         }
         return match;
@@ -906,7 +907,7 @@ public sealed class FollowerBuilder(ILogger log)
                     + "be an alternate spawn point.");
                 continue;
             }
-            resolved.Add((match, cellSources.Resolve(FormKey.Factory(match.CellFormKey))));
+            resolved.Add((match, cellSources.Resolve(FormKey.Factory(match.PlacementCellFormKey))));
         }
 
         if (ids.Count > RandomSpawnCompiler.MaxSpots)
@@ -1236,7 +1237,7 @@ public sealed class FollowerBuilder(ILogger log)
     /// <summary>Resolves and runs the FaceGen dirty-swap when the profile names a CharGen export.</summary>
     private FaceGenOutcome? RunFaceGen(
         FollowerProfile profile, FollowerCompiler.CompileResult compiled, EnvironmentSnapshot env,
-        string staging, ValidationReport report, CatalogDb? catalog)
+        string staging, ValidationReport report, CatalogDb? catalog, RecordResolver records)
     {
         var app = profile.Appearance;
         var (nifPath, ddsPath, requiredPlugins) = ResolveCharGen(app, env, catalog);
@@ -1245,8 +1246,23 @@ public sealed class FollowerBuilder(ILogger log)
             if (!string.IsNullOrWhiteSpace(app.CharGenNifPath))
                 report.Add(ValidationSeverity.Error, "FACE_NIF_MISSING",
                     $"The selected head mesh is missing: {app.CharGenNifPath}. Restore it or clear the face selection.");
+            else if (string.IsNullOrWhiteSpace(app.CharGenExportName)
+                     && !(catalog?.GetRecord(profile.Race.FormKey) is { } race
+                          && RaceSuitability.Classify(race).Class == RaceClass.Creature))
+                // With no FaceGen head the engine assembles her head at runtime from the record,
+                // which is the known source of low-detail, blocky, dark-faced NPCs.
+                report.Add(ValidationSeverity.Warning, "FACEGEN_NONE",
+                    "She has no exported head, so the game builds her face on the fly when she loads. "
+                    + "That usually looks wrong in game: a darker or mismatched face colour at the neck, "
+                    + "and blocky or untextured hair. Two fixes: export a head for her with RaceMenu "
+                    + "(the face export in RaceMenu's menu) and pick it here, or open her plugin in the "
+                    + "Creation Kit, select her actor and press Ctrl+F4 to generate her head files.");
             return null;
         }
+
+        var headParts = SourceMeshResolver.DescribeHeadParts(app, key => records.ResolveHeadPart(key,
+            catalog is null ? null : k => catalog.GetRecord(k)?.WinningPlugin));
+        using var meshes = new SourceMeshResolver(env, catalog, log);
 
         FaceGen.FaceGenSwapper.TextureResolver resolver =
             rel => ResolveFaceTexture(rel, env, catalog);
@@ -1259,9 +1275,11 @@ public sealed class FollowerBuilder(ILogger log)
             DataRoot: staging,
             ActorEditorId: compiled.NpcEditorId,
             NpcFormKey: compiled.NpcFormKey.ToString(),
-            ReportFolder: PackageLayout.ReportFolder(profile.PluginName));
+            ReportFolder: PackageLayout.ReportFolder(profile.PluginName),
+            HeadParts: headParts,
+            HairColorArgb: app.HairColorArgb);
 
-        var result = new FaceGen.FaceGenSwapper(log).Swap(req, resolver);
+        var result = new FaceGen.FaceGenSwapper(log).Swap(req, resolver, meshes.Resolve);
         report.AddRange(result.Findings);
         // One line every surface can agree on: the console, the HTML report and the manifest all
         // read this status instead of inferring "done" from a copied file.
