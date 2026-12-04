@@ -132,7 +132,7 @@ public sealed class FollowerBuilder(ILogger log)
         ReportVoiceCoverage(profile, report);
         ReportCreatureRace(profile, catalog, report);
         ReportMarriage(profile, voiceTypeEditorId, report);
-        if (profile.Dialogue.HasContent && voiceTypeEditorId is null)
+        if ((profile.Dialogue.HasContent || profile.Commentary.HasContent) && voiceTypeEditorId is null)
             report.Add(ValidationSeverity.Error, "DIALOGUE_VOICE_UNRESOLVED",
                 $"Custom dialogue needs the EditorID of voice type {profile.VoiceType.FormKey}, " +
                 "which could not be read from its plugin. The lines would be silent.");
@@ -212,6 +212,7 @@ public sealed class FollowerBuilder(ILogger log)
         WriteTransformScript(profile, compiled, staging, report);
         WriteRandomSpawnScript(compiled, staging, report);
         WriteSummonScript(profile, compiled, staging, report);
+        WriteCommentaryScript(profile, compiled, staging, report);
 
         // 5. FaceGen dirty-swap (optional — only when the profile names a CharGen export).
         var faceGen = RunFaceGen(profile, compiled, env, staging, report, catalog);
@@ -241,7 +242,8 @@ public sealed class FollowerBuilder(ILogger log)
         File.WriteAllText(Path.Combine(reports, "credits.md"), BuildCredits(profile, masters, faceGen, buildTimeUtc));
         // Said once, only when she actually carries a script.
         if (compiled.Evolution is not null || compiled.Transformation is not null
-            || compiled.RandomSpawn is not null || compiled.EnemyToAlly is not null)
+            || compiled.RandomSpawn is not null || compiled.EnemyToAlly is not null
+            || compiled.Character?.CommentaryQuest is not null)
             report.Add(ValidationSeverity.Warning, "SCRIPTED_FOLLOWER", FrameworkNote);
 
         File.WriteAllText(Path.Combine(reports, "build-report.html"), BuildReportHtml(profile, manifest, report));
@@ -963,6 +965,31 @@ public sealed class FollowerBuilder(ILogger log)
     }
 
     /// <summary>
+    /// Ships the commentary/affinity script when she has commentary lines or affinity on.
+    /// Without either, nothing is written and she carries no script for it.
+    /// </summary>
+    private void WriteCommentaryScript(FollowerProfile profile, FollowerCompiler.CompileResult compiled,
+        string staging, ValidationReport report)
+    {
+        if (compiled.Character?.CommentaryQuest is null) return;
+
+        if (!CopyBundledScript(CharacterCompiler.ScriptName, staging, report, "COMMENTARY_SCRIPT_MISSING",
+                "The commentary script is not bundled with this build, so she would never remark on "
+                + "anything and her affinity would never change."))
+            return;
+
+        var parts = new List<string>();
+        if (profile.Commentary.HasContent)
+            parts.Add($"remarks on {profile.Commentary.Lines.Select(l => l.Event).Distinct().Count()} kind(s) of event");
+        if (profile.Affinity.Enabled)
+            parts.Add($"an affinity from {profile.Affinity.EffectiveStart} to {profile.Affinity.EffectiveMax}");
+        report.Add(ValidationSeverity.Warning, "COMMENTARY_EXPERIMENTAL",
+            $"She carries the EXPERIMENTAL commentary script ({string.Join(" and ", parts)}). Scripts "
+            + "persist in save files; test her on a save you can throw away first.");
+        log.Information("Wrote Scripts/{Script}.pex", CharacterCompiler.ScriptName);
+    }
+
+    /// <summary>
     /// Followers that carry a script can misbehave if a follower framework also manages them.
     /// Worth saying once, at the end, rather than repeating on every script feature.
     /// </summary>
@@ -1142,7 +1169,14 @@ public sealed class FollowerBuilder(ILogger log)
     private void BuildDialogueAssets(FollowerProfile profile, FollowerCompiler.CompileResult compiled,
         string staging, IReadOnlyList<string> masters, string? voiceTypeEditorId, ValidationReport report)
     {
-        if (compiled.Dialogue is not { } dialogue) return;
+        var commentaryQuest = compiled.Character?.CommentaryQuest;
+        if (compiled.Dialogue is not { } dialogue)
+        {
+            // Affinity without any line still needs its quest started in existing saves.
+            if (commentaryQuest is { } onlyQuest && !report.HasErrors)
+                SeqWriter.Write(staging, profile.PluginName, [onlyQuest], (byte)masters.Count);
+            return;
+        }
         // Synthesis is the slow part of a build; there is no point spending it on a package that
         // has already failed validation and will not be published.
         if (report.HasErrors)
@@ -1152,8 +1186,10 @@ public sealed class FollowerBuilder(ILogger log)
         }
 
         // The plugin's own records live at the index just past its masters; SeqWriter needs that
-        // to write full FormIDs. Anything else and the quest silently never starts.
-        var seqRel = SeqWriter.Write(staging, profile.PluginName, [dialogue.Quest], (byte)masters.Count);
+        // to write full FormIDs. Anything else and the quest silently never starts. The
+        // commentary quest is start-game-enabled too, so it belongs in the same file.
+        FormKey[] seqQuests = commentaryQuest is { } cq ? [dialogue.Quest, cq] : [dialogue.Quest];
+        var seqRel = SeqWriter.Write(staging, profile.PluginName, seqQuests, (byte)masters.Count);
         log.Information("Wrote {Seq} for dialogue quest {Quest}", seqRel, dialogue.QuestEditorId);
 
         if (!profile.Dialogue.Synthesize)
