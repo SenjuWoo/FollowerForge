@@ -304,6 +304,38 @@ public sealed class SmpHeadRepairTests : IDisposable
         Assert.Null(head.HairTint(head.Shapes().Single(s => head.ShapeName(s) == "FemaleHeadNord")));
     }
 
+    /// <summary>
+    /// Brows share the hair-tint shader: they take the hair colour like the Creation Kit gives them,
+    /// but a missing brow texture is not a missing hair mod.
+    /// </summary>
+    [Fact]
+    public void Brows_take_the_hair_colour_but_are_not_reported_as_hair()
+    {
+        const string gone = @"textures\actors\character\female\browsgone_d.dds";
+        var export = WriteNif("export.nif", nif =>
+        {
+            AddShape(nif, "FemaleHeadNord", 140);
+            var brows = AddShape(nif, "FemaleBrowsHuman06", 40);
+            nif.SetTextureSlot(brows, gone, 0);
+            var shader = Assert.IsType<BSLightingShaderProperty>(
+                nif.GetHeader().GetBlockById(brows.ShaderPropertyRef().index), exactMatch: false);
+            shader.SetShaderType(NifHeadFile.HairTintShaderType);
+        });
+        var browPart = new FaceGenSwapper.HeadPartSource("000803:Skyrim.esm", "FemaleBrowsHuman06", "Eyebrows", null, "Skyrim.esm");
+
+        var result = Swap(export, [browPart], hairArgb: 0xFF112233,
+            textures: tex => tex.Equals(gone, StringComparison.OrdinalIgnoreCase) ? (false, null) : (true, "test"));
+
+        using var head = new NifHeadFile();
+        head.Load(OutputNif);
+        var tint = head.HairTint(head.Shapes().Single(s => head.ShapeName(s) == "FemaleBrowsHuman06"));
+        Assert.Equal(0x11 / 255f, tint!.Value.R, 3);
+        Assert.Single(Codes(result, "FACEGEN_HAIR_TINT_SET"));
+        Assert.Empty(Codes(result, "FACEGEN_HAIR_SHAPES"));
+        var missing = Assert.Single(result.Findings, f => f.Code == "FACEGEN_TEX_MISSING");
+        Assert.DoesNotContain("purple", missing.Message);
+    }
+
     [Fact]
     public void A_missing_hair_texture_says_which_hair_mod_to_install()
     {
