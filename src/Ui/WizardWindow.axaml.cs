@@ -16,16 +16,16 @@ using Serilog;
 namespace FollowerForge.Ui;
 
 /// <summary>
-/// The seven-step follower wizard. Every choice is made from the user's own installed content
-/// by name. Gear rows also show the FormID so identically named variants can be told apart.
+/// The follower workspace: a rail of pages (Home, Identity, Look, Voice, Story &amp; lines, Combat,
+/// Gear, Place, Review &amp; build), a live character card, settings, a command palette and the
+/// Expert deck. Every choice is made from the user's own installed content by name. Gear rows also
+/// show the FormID so identically named variants can be told apart.
 /// </summary>
 public partial class WizardWindow : Window
 {
-    private const int StepCount = 7;
     private const double SkillValueEditorWidth = 150;
     private static readonly ILogger Log = UiLog.Logger;
 
-    private int _step;
     private EnvironmentSnapshot? _env;
     private LocationLibrary? _library;
     private string? _lastOutputDir;
@@ -139,16 +139,22 @@ public partial class WizardWindow : Window
         Ctl<ComboBox>("ThemeBox").SelectedIndex = (int)preferences.Theme;
         Ctl<Button>("ExperienceButton").Content = preferences.Experience == ExperienceMode.Expert ? "Expert" : "Guided";
         InitializeCommands();
-        Ctl<TextBlock>("VersionText").Text = "VERSION " + AppVersion.Current;
+        // One version everywhere: the window title, the chip and diagnostics all read the build's.
+        Title = "FollowerForge " + AppVersion.Current;
+        Ctl<TextBlock>("VersionText").Text = "v" + AppVersion.Current;
         BuildSkillEditor();
         ApplyStatPreset(FollowerStatPreset.BlankSlate);
+        InitializeStory();
+        RememberExpanders();
         _ready = true;
         ApplyPronouns();
         UpdateVoiceSynthStatus();
         RenderCurrentSection();
         RefreshWorkspaceChrome();
+        if (SkipSetupLoad) return;
         // MO2 users must be able to switch BEFORE a long Vortex index soft-locks the UI.
         ShowManagerSwitchDuringLoad();
+        RefreshLibrary();
         _ = LoadEverythingAsync();
     }
 
@@ -164,20 +170,13 @@ public partial class WizardWindow : Window
         RelabelKin();
         RelabelVoiceSilence();
         RefreshVoices();
-        if (_step == StepCount - 1)
+        if (_navigator.Current == WorkspaceSection.ReviewValidationBuild)
             Ctl<TextBlock>("SummaryText").Text = Summary();
     }
 
     private void ApplyPronouns()
     {
         var p = CurrentPronouns;
-        Ctl<TextBlock>("Step0").Text = WizardCopy.StepWho(p);
-        Ctl<TextBlock>("Step1").Text = WizardCopy.StepLook(p);
-        Ctl<TextBlock>("Step2").Text = WizardCopy.StepVoice(p);
-        Ctl<TextBlock>("Step3").Text = WizardCopy.StepFight(p);
-        Ctl<TextBlock>("Step4").Text = WizardCopy.StepWear(p);
-        Ctl<TextBlock>("Step5").Text = WizardCopy.StepWait(p);
-        Ctl<TextBlock>("Step6").Text = WizardCopy.StepBuild(p);
         Ctl<TextBlock>("Page0Title").Text = WizardCopy.WhoTitle(p);
         SetComboItem("MortalBox", 0, WizardCopy.ProtectedOption(p));
         SetComboItem("MortalBox", 2, WizardCopy.MortalOption(p));
@@ -191,10 +190,7 @@ public partial class WizardWindow : Window
         Ctl<CheckBox>("VampireBox").Content = WizardCopy.VampireOption(p);
         Ctl<TextBlock>("Page2Title").Text = WizardCopy.VoiceTitle(p);
         SetComboItem("VoiceScopeBox", 0, WizardCopy.VoicesUsable(p));
-        Ctl<TextBlock>("CustomLinesHint").Text = WizardCopy.CustomLinesHint(p);
-        SetComboItem("LineTriggerBox", 0, WizardCopy.TalkToHer(p));
-        Ctl<TextBox>("LineTextBox").PlaceholderText = WizardCopy.WhatSheSays(p);
-        Ctl<TextBlock>("HerLinesLabel").Text = WizardCopy.HerLines(p);
+        ApplyStoryPronouns(p);
         Ctl<TextBlock>("Page3Title").Text = WizardCopy.FightTitle(p);
         Ctl<CheckBox>("CloneCstyBox").Content = WizardCopy.CloneStyle(p);
         SetComboItem("TemperBox", 2, WizardCopy.AverageTemper(p));
@@ -302,8 +298,8 @@ public partial class WizardWindow : Window
         try
         {
             env.Text = ManagerPreference.PreferMo2
-                ? "Looking for Mod Organizer 2…\n(You can switch to Vortex below.)"
-                : "Looking for Vortex…\n(MO2 users: click the button below to skip Vortex.)";
+                ? "Looking for Mod Organizer 2… (Settings switches to Vortex.)"
+                : "Looking for Vortex… (MO2 users: Settings skips Vortex.)";
             SetStatus(ManagerPreference.PreferMo2
                 ? "Starting with Mod Organizer 2…"
                 : "Starting with Vortex (use the button to pick MO2 instead)…");
@@ -351,16 +347,17 @@ public partial class WizardWindow : Window
             }
 
             if (!StillCurrent()) return;
-            _library = LocationLibraryBuilder.Load();
+            // Reading ~4000 places is a few MB of JSON: never on the UI thread.
+            _library = await Task.Run(() => LocationLibraryBuilder.Load(), ct);
             if (_library is null)
             {
-                env.Text = "Finding spawn locations…";
+                env.Text = "Finding places to wait at…";
                 var lib = await Task.Run(() => new LocationLibraryBuilder(Log).Build(_env!), ct);
                 if (!StillCurrent()) return;
                 _library = lib;
             }
             if (!StillCurrent()) return;
-            FillPlaces(null);
+            RefreshPlaces();
 
             // Which voices already have follower and marriage dialogue is read off the real load
             // order. Without it the build can only say "cannot tell whether this voice can marry".
@@ -372,10 +369,12 @@ public partial class WizardWindow : Window
 
             if (!StillCurrent()) return;
             env.Text =
-                $"{_env!.ManagerLabel}\n{_env.EnabledPluginCount} plugins\n{_library.Locations.Count} known places\n{_faces.Count} exported faces";
+                $"{_env!.EnabledPluginCount:N0} plugins · {_library.Locations.Count:N0} places · {_faces.Count:N0} faces";
             UpdateManagerSwitchButton();
             _indexing = false;
-            SetStatus(ReadyStatus(CatalogBuilder.ReadUnreadable()) + RebuildNotice());
+            SetStatus(ReadyStatus(CatalogBuilder.ReadUnreadable()));
+            // Again now the races are known, so the cards can say what each follower is.
+            RefreshLibrary(announce: true);
         }
         catch (OperationCanceledException)
         {
@@ -566,8 +565,8 @@ public partial class WizardWindow : Window
 
         var env = Ctl<TextBlock>("EnvLine");
         env.Text = wantMo2
-            ? "Switching to Mod Organizer 2…\n(Stopping the previous scan.)"
-            : "Switching to Vortex…\n(Stopping the previous scan.)";
+            ? "Switching to Mod Organizer 2… (stopping the previous scan)"
+            : "Switching to Vortex… (stopping the previous scan)";
         SetStatus(wantMo2
             ? "Switching to Mod Organizer 2…"
             : "Switching to Vortex…");
@@ -595,8 +594,8 @@ public partial class WizardWindow : Window
         {
             var manager = _env!.ManagerLabel;
             env.Text = File.Exists(dbPath)
-                ? $"{manager}: your mods changed — re-reading them (about a minute)…\n(Use the button below to switch manager.)"
-                : $"{manager}: first run — reading your mods (about a minute)…\n(MO2 users: click Use Mod Organizer 2 instead.)";
+                ? $"{manager}: your mods changed — re-reading them (about a minute)…"
+                : $"{manager}: first run — reading your mods (about a minute)… MO2 users: Settings.";
             ShowManagerSwitchDuringLoad();
             // Serialise builds: a cancelled Vortex index may still be running; do not let it
             // finish after MO2 and overwrite the catalogue. Generation check drops stale work.
@@ -920,16 +919,6 @@ public partial class WizardWindow : Window
             list.SelectedItem = items.FirstOrDefault(i => i.Display.Contains(preselect, StringComparison.OrdinalIgnoreCase));
     }
 
-    private void FillPlaces(string? query)
-    {
-        if (_library is null) return;
-        var items = LocationLibraryBuilder.Search(_library, query, 300)
-            .Where(l => l.Placeable)
-            .Select(l => new LocationItem(l))
-            .ToList();
-        Ctl<ListBox>("PlaceList").ItemsSource = items;
-    }
-
     // ---------- searching ----------
 
     private static IReadOnlyList<PickerItem> Filter(IReadOnlyList<PickerItem> all, string? q) =>
@@ -969,7 +958,7 @@ public partial class WizardWindow : Window
             remembered.Add(item.FormKey);
     }
 
-    private void OnRaceSearch(object? s, RoutedEventArgs e) => Refilter("RaceSearch", "RaceList", _races);
+    private void OnRaceSearch(object? s, RoutedEventArgs e) => Debounce("race", () => Refilter("RaceSearch", "RaceList", _races));
 
     // ---------- voices ----------
 
@@ -982,7 +971,7 @@ public partial class WizardWindow : Window
             ? _voices
             : _voices.Where(v => VoiceRanking.IsFollowerReady((VoiceTier)v.Tier)).ToList();
 
-    private void OnVoiceSearch(object? s, RoutedEventArgs e) => RefreshVoices();
+    private void OnVoiceSearch(object? s, RoutedEventArgs e) => Debounce("voice", RefreshVoices);
 
     private void OnVoiceScopeChanged(object? s, SelectionChangedEventArgs e)
     {
@@ -1016,7 +1005,7 @@ public partial class WizardWindow : Window
     }
 
     private void OnLoreSearch(object? s, RoutedEventArgs e) =>
-        RefilterMany("LoreSearch", "LoreList", LoreSource(), _selectedLore);
+        Debounce("lore", () => RefilterMany("LoreSearch", "LoreList", LoreSource(), _selectedLore));
 
     private void OnLoreSelectionChanged(object? s, SelectionChangedEventArgs e) =>
         UpdateRememberedSelection(_selectedLore, e);
@@ -1029,23 +1018,6 @@ public partial class WizardWindow : Window
             i > 0 && char.IsUpper(c) && !char.IsUpper(bare[i - 1]) ? " " + c : c.ToString()));
         return spaced.Length == 0 ? keywordEditorId : spaced;
     }
-
-    private void FillPlaceKeywords()
-    {
-        var box = Ctl<ComboBox>("LinePlaceBox");
-        var items = new List<object> { "Anywhere" };
-        items.AddRange(_placeKeywords);
-        box.ItemsSource = items;
-        box.SelectedIndex = 0;
-    }
-
-    private LineContext BuildLineContext() => new()
-    {
-        LocationKeyword = Ctl<ComboBox>("LinePlaceBox").SelectedItem is PickerItem place
-            ? new RecordRef(place.FormKey)
-            : null,
-        Time = (TimeOfDay)Math.Max(0, Ctl<ComboBox>("LineTimeBox").SelectedIndex),
-    };
 
     // ---------- evolution (experimental) ----------
 
@@ -1082,7 +1054,7 @@ public partial class WizardWindow : Window
 
     private void OnAddAlternateSpawn(object? s, RoutedEventArgs e)
     {
-        if (Ctl<ListBox>("PlaceList").SelectedItem is not LocationItem picked)
+        if (_selectedPlace is not { } picked)
         {
             ShowSpawnError("Pick a place from the list above first.");
             return;
@@ -1167,10 +1139,10 @@ public partial class WizardWindow : Window
     }
 
     private void OnTransformRaceSearch(object? s, RoutedEventArgs e) =>
-        Refilter("TransformRaceSearch", "TransformRaceList", _transformRaces);
+        Debounce("transform-race", () => Refilter("TransformRaceSearch", "TransformRaceList", _transformRaces));
 
     private void OnTransformSpellSearch(object? s, RoutedEventArgs e) =>
-        Refilter("TransformSpellSearch", "TransformSpellList", _spells);
+        Debounce("transform-spell", () => Refilter("TransformSpellSearch", "TransformSpellList", _spells));
 
     private TransformSpec BuildTransformation()
     {
@@ -1219,7 +1191,7 @@ public partial class WizardWindow : Window
     /// NPCs are the biggest table in the catalogue, so this searches on demand instead of filling
     /// a list with thousands of names nobody will scroll through.
     /// </summary>
-    private void OnKinSearch(object? s, RoutedEventArgs e)
+    private void OnKinSearch(object? s, RoutedEventArgs e) => Debounce("kin", async () =>
     {
         if (!_ready) return;
         var text = (Ctl<TextBox>("KinSearch").Text ?? "").Trim();
@@ -1229,14 +1201,27 @@ public partial class WizardWindow : Window
             return;
         }
 
-        using var db = new CatalogDb(CatalogBuilder.DefaultDbPath, Log);
-        Ctl<ListBox>("KinCandidates").ItemsSource = db
-            .SearchRecords(IndexedRecordType.Npc, text, 200)
-            .Where(r => !string.IsNullOrWhiteSpace(r.DisplayName))
-            .Select(r => new PickerItem(r.DisplayName!, r.FormKey, SourceOf(r)))
-            .OrderBy(p => p.Display, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
+        try
+        {
+            var found = await Task.Run(() =>
+            {
+                using var db = new CatalogDb(CatalogBuilder.DefaultDbPath, Log);
+                return db.SearchRecords(IndexedRecordType.Npc, text, 200)
+                    .Where(r => !string.IsNullOrWhiteSpace(r.DisplayName))
+                    .Select(r => new PickerItem(r.DisplayName!, r.FormKey, SourceOf(r)))
+                    .OrderBy(p => p.Display, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            });
+            // A slower search for an older query must not replace a newer one.
+            if (text == (Ctl<TextBox>("KinSearch").Text ?? "").Trim())
+                Ctl<ListBox>("KinCandidates").ItemsSource = found;
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "NPC search failed");
+            SetStatus("Could not search people: " + ex.Message);
+        }
+    });
 
     private void OnAddKin(object? s, RoutedEventArgs e)
     {
@@ -1314,64 +1299,13 @@ public partial class WizardWindow : Window
                   "Pick a different voice, or download that voice model in xVASynth.";
     }
 
-    private void OnLineTriggerChanged(object? s, SelectionChangedEventArgs e)
-    {
-        // Only a player-facing topic needs a menu entry; the rest are spoken unprompted.
-        if (_ready)
-            Ctl<TextBox>("LinePromptBox").IsVisible = Ctl<ComboBox>("LineTriggerBox").SelectedIndex == 3;
-    }
-
-    private void OnAddLine(object? s, RoutedEventArgs e)
-    {
-        var text = (Ctl<TextBox>("LineTextBox").Text ?? "").Trim();
-        var trigger = (DialogueTrigger)Math.Max(0, Ctl<ComboBox>("LineTriggerBox").SelectedIndex);
-        var prompt = (Ctl<TextBox>("LinePromptBox").Text ?? "").Trim();
-
-        if (text.Length == 0) { ShowLineError(WizardCopy.TypeLineFirst(CurrentPronouns)); return; }
-        if (trigger == DialogueTrigger.PlayerTopic && prompt.Length == 0)
-        {
-            ShowLineError("A topic needs the menu entry the player clicks, or it cannot be selected.");
-            return;
-        }
-        ShowLineError(null);
-
-        var emotion = (LineEmotion)Math.Max(0, Ctl<ComboBox>("LineEmotionBox").SelectedIndex);
-        _lines.Add(new DialogueLine
-        {
-            Text = text,
-            Trigger = trigger,
-            Prompt = trigger == DialogueTrigger.PlayerTopic ? prompt : null,
-            Emotion = emotion,
-            // A deliberately chosen emotion should read on her face; neutral stays mid-range.
-            EmotionValue = emotion == LineEmotion.Neutral ? 50u : 75u,
-            Context = BuildLineContext(),
-        });
-
-        Ctl<TextBox>("LineTextBox").Text = "";
-        RefreshLineList();
-    }
-
-    private void OnRemoveLine(object? s, RoutedEventArgs e)
-    {
-        if (Ctl<ListBox>("LineList").SelectedItem is not LineItem item) return;
-        _lines.Remove(item.Line);
-        RefreshLineList();
-    }
-
-    private void RefreshLineList() =>
-        Ctl<ListBox>("LineList").ItemsSource = _lines.Select(l => new LineItem(l)).ToList();
-
-    private void ShowLineError(string? message)
-    {
-        var block = Ctl<TextBlock>("LineError");
-        block.Text = message ?? "";
-        block.IsVisible = message is not null;
-    }
-    private void OnClassSearch(object? s, RoutedEventArgs e) => Refilter("ClassSearch", "ClassList", _classes);
-    private void OnCstySearch(object? s, RoutedEventArgs e) => Refilter("CstySearch", "CstyList", _styles);
-    private void OnOutfitSearch(object? s, RoutedEventArgs e) => Refilter("OutfitSearch", "OutfitList", _outfits);
-    private void OnSkinSearch(object? s, RoutedEventArgs e) => Refilter("SkinSearch", "SkinList", _skins);
-    private void OnArmorSearch(object? s, RoutedEventArgs e)
+    // Every search box filters after a short pause in typing, not on each key: some of these
+    // lists hold tens of thousands of records.
+    private void OnClassSearch(object? s, RoutedEventArgs e) => Debounce("class", () => Refilter("ClassSearch", "ClassList", _classes));
+    private void OnCstySearch(object? s, RoutedEventArgs e) => Debounce("csty", () => Refilter("CstySearch", "CstyList", _styles));
+    private void OnOutfitSearch(object? s, RoutedEventArgs e) => Debounce("outfit", () => Refilter("OutfitSearch", "OutfitList", _outfits));
+    private void OnSkinSearch(object? s, RoutedEventArgs e) => Debounce("skin", () => Refilter("SkinSearch", "SkinList", _skins));
+    private void OnArmorSearch(object? s, RoutedEventArgs e) => Debounce("armor", () =>
     {
         RefilterMany("ArmorSearch", "ArmorTorsoList", _armorTorso, _selectedArmor);
         RefilterMany("ArmorSearch", "ArmorHeadList", _armorHead, _selectedArmor);
@@ -1380,19 +1314,19 @@ public partial class WizardWindow : Window
         RefilterMany("ArmorSearch", "ArmorShieldList", _armorShield, _selectedArmor);
         RefilterMany("ArmorSearch", "ArmorAccessoriesList", _armorAccessories, _selectedArmor);
         RefilterMany("ArmorSearch", "ArmorOtherList", _armorOther, _selectedArmor);
-    }
+    });
     private void OnWeaponSearch(object? s, RoutedEventArgs e) =>
-        RefilterMany("WeaponSearch", "WeaponList", _weapons, _selectedWeapons);
+        Debounce("weapon", () => RefilterMany("WeaponSearch", "WeaponList", _weapons, _selectedWeapons));
     private void OnSpellSearch(object? s, RoutedEventArgs e) =>
-        RefilterMany("SpellSearch", "SpellList", _spells, _selectedSpells);
+        Debounce("spell", () => RefilterMany("SpellSearch", "SpellList", _spells, _selectedSpells));
     private void OnPerkSearch(object? s, RoutedEventArgs e) =>
-        RefilterMany("PerkSearch", "PerkList", _perks, _selectedPerks);
-    private void OnPlaceSearch(object? s, RoutedEventArgs e) => FillPlaces(Ctl<TextBox>("PlaceSearch").Text);
+        Debounce("perk", () => RefilterMany("PerkSearch", "PerkList", _perks, _selectedPerks));
+    private void OnPlaceSearch(object? s, RoutedEventArgs e) => Debounce("place", RefreshPlaces);
 
     private void OnArmorSelectionChanged(object? s, SelectionChangedEventArgs e) =>
         UpdateRememberedSelection(_selectedArmor, e);
     private void OnAmmoSearch(object? s, RoutedEventArgs e) =>
-        RefilterMany("AmmoSearch", "AmmoList", _ammo, _selectedAmmo);
+        Debounce("ammo", () => RefilterMany("AmmoSearch", "AmmoList", _ammo, _selectedAmmo));
 
     private void OnAmmoSelectionChanged(object? s, SelectionChangedEventArgs e) =>
         UpdateRememberedSelection(_selectedAmmo, e);
@@ -1451,22 +1385,15 @@ public partial class WizardWindow : Window
             : $"'{face.Export.Name}' is ready to build.");
     }
 
-    private void OnFaceSearch(object? s, RoutedEventArgs e)
+    private void OnFaceSearch(object? s, RoutedEventArgs e) => Debounce("face", () =>
     {
         var q = Ctl<TextBox>("FaceSearch").Text;
         Ctl<ListBox>("FaceList").ItemsSource = string.IsNullOrWhiteSpace(q)
             ? _faces
             : _faces.Where(f => f.Export.Name.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
-    }
+    });
 
     // ---------- navigation ----------
-
-    /// <summary>The rail doubles as navigation — people expect to click the step they want.</summary>
-    private void OnStepClicked(object? s, Avalonia.Input.PointerPressedEventArgs e)
-    {
-        if (!_ready || s is not Control { Tag: { } tag }) return;
-        if (int.TryParse(tag.ToString(), out var step)) ShowStep(step);
-    }
 
     private void OnBack(object? s, RoutedEventArgs e)
     {
@@ -1480,16 +1407,16 @@ public partial class WizardWindow : Window
             OpenSection(_nextRecommended?.Section ?? WorkspaceSection.IdentityProgression);
             return;
         }
-        if (_step == 0 && string.IsNullOrWhiteSpace(Ctl<TextBox>("NameBox").Text))
+        if (_navigator.Current == WorkspaceSection.IdentityProgression
+            && string.IsNullOrWhiteSpace(Ctl<TextBox>("NameBox").Text))
         {
             SetStatus(WizardCopy.NeedsName(CurrentPronouns));
+            Ctl<TextBox>("NameBox").Focus();
             return;
         }
-        if (_navigator.Current < WorkspaceSection.ReviewValidationBuild)
-            OpenSection(_navigator.Current + 1);
+        if (WorkspaceSectionOrder.Next(_navigator.Current) is { } next)
+            OpenSection(next);
     }
-
-    private void ShowStep(int step) => OpenSection((WorkspaceSection)(Math.Clamp(step, 0, StepCount - 1) + 1));
 
     private void OpenSection(WorkspaceSection section)
     {
@@ -1512,26 +1439,43 @@ public partial class WizardWindow : Window
     {
         var section = _navigator.Current;
         Ctl<Control>("StudioPage").IsVisible = section == WorkspaceSection.Studio;
-        _step = Math.Clamp((int)section - 1, 0, StepCount - 1);
-        for (var i = 0; i < StepCount; i++)
-        {
-            Ctl<Control>($"Page{i}").IsVisible = section != WorkspaceSection.Studio && i == _step;
-            var tab = Ctl<TextBlock>($"Step{i}");
-            tab.Classes.Set("active", section != WorkspaceSection.Studio && i == _step);
-        }
+        // Page0..Page6 are sections 1..7; Story & lines has its own page.
+        for (var i = 0; i < 7; i++)
+            Ctl<Control>($"Page{i}").IsVisible = (int)section == i + 1;
+        Ctl<Control>("StoryPage").IsVisible = section == WorkspaceSection.StoryLines;
+        foreach (var each in WorkspaceSectionOrder.Rail)
+            Ctl<Button>($"NavButton{(int)each}").Classes.Set("active", each == section);
+
+        var next = WorkspaceSectionOrder.Next(section);
         Ctl<Button>("BackButton").IsEnabled = section != WorkspaceSection.Studio;
-        Ctl<Button>("NextButton").IsEnabled = section != WorkspaceSection.ReviewValidationBuild;
-        Ctl<Button>("NextButton").Content = section == WorkspaceSection.Studio ? "Open next action" : "Continue";
+        Ctl<Button>("NextButton").IsVisible = next is not null;
+        Ctl<Button>("NextButton").Content = section == WorkspaceSection.Studio
+            ? "Continue where you left off"
+            : $"Next: {next?.DisplayName()}";
 
         if (section == WorkspaceSection.IdentityProgression) SyncPluginName();
-        if (section == WorkspaceSection.ReviewValidationBuild) Ctl<TextBlock>("SummaryText").Text = Summary();
-        SetStatus(section == WorkspaceSection.Studio ? "Studio overview" : section.DisplayName());
+        if (section == WorkspaceSection.ReviewValidationBuild)
+        {
+            Ctl<TextBlock>("SummaryText").Text = Summary();
+            RunPrecheck();
+        }
+        if (section == WorkspaceSection.StoryLines) RefreshLineList();
+        SetStatus(section == WorkspaceSection.Studio ? "Home" : section.DisplayName());
+        ApplyCardLayout(Bounds.Width > 0 ? Bounds.Width : Width);
         RefreshWorkspaceChrome();
     }
 
     private void SyncPluginName()
     {
         var name = Ctl<TextBox>("NameBox").Text ?? "";
+        // A reopened follower keeps her plugin file while her name is unchanged (FollowerReopen.Carry),
+        // so the page and the card show the file the build will actually write.
+        if (_opened is { PluginName.Length: > 0 } opened
+            && string.Equals(opened.Name.Trim(), name.Trim(), StringComparison.Ordinal))
+        {
+            Ctl<TextBox>("PluginBox").Text = opened.PluginName;
+            return;
+        }
         var safe = new string(name.Where(char.IsLetterOrDigit).ToArray());
         Ctl<TextBox>("PluginBox").Text = safe.Length == 0 ? "" : $"FF_{safe}.esp";
     }
@@ -1542,91 +1486,47 @@ public partial class WizardWindow : Window
     {
         if (sender is Control { Tag: { } tag }
             && int.TryParse(tag.ToString(), out var value)
-            && value is >= 0 and <= 7)
+            && value is >= 0 and <= 8)
             OpenSection((WorkspaceSection)value);
     }
 
     private void OnNextRecommended(object? sender, RoutedEventArgs e) =>
         OpenSection(_nextRecommended?.Section ?? WorkspaceSection.IdentityProgression);
 
-    private void RefreshWorkspaceChrome()
-    {
-        if (!_ready) return;
-
-        var name = Ctl<TextBox>("NameBox").Text?.Trim() ?? "";
-        var plugin = Ctl<TextBox>("PluginBox").Text?.Trim() ?? "";
-        var draft = new WorkspaceDraftSummary(
-            EnvironmentReady: _env is not null,
-            CatalogueReady: _env is not null && !_indexing,
-            IsIndexing: _indexing,
-            Name: name,
-            PluginName: plugin,
-            HasRace: Picked("RaceList") is not null,
-            HasFace: Ctl<ListBox>("FaceList").SelectedItem is FaceItem,
-            HasVoice: Picked("VoiceList") is not null,
-            CustomLineCount: _lines.Count,
-            HasClass: Picked("ClassList") is not null,
-            HasCombatStyle: Picked("CstyList") is not null,
-            ArmorCount: _selectedArmor.Count,
-            WeaponCount: _selectedWeapons.Count,
-            SpellCount: _selectedSpells.Count,
-            PerkCount: _selectedPerks.Count,
-            HasPlacement: Ctl<ListBox>("PlaceList").SelectedItem is LocationItem,
-            HasBlockingBuildError: _lastBuildHadMustFix);
-        var readiness = WorkspaceReadiness.Evaluate(draft);
-        _nextRecommended = WorkspaceReadiness.NextRecommended(readiness);
-
-        for (var i = 0; i < readiness.Count; i++)
-        {
-            Ctl<TextBlock>($"NavStatus{i}").Text = readiness[i].Status;
-            var pill = Ctl<Border>($"NavStatusPill{i}");
-            pill.Classes.Set("chip-good", readiness[i].Level == ReadinessLevel.Complete);
-            pill.Classes.Set("chip-ok", readiness[i].Level == ReadinessLevel.InProgress);
-            pill.Classes.Set("chip-warn", readiness[i].Level == ReadinessLevel.NeedsAttention);
-            pill.Classes.Set("chip-bad", readiness[i].Level == ReadinessLevel.Error);
-            pill.Classes.Set("chip-dim", readiness[i].Level is not (ReadinessLevel.Complete
-                or ReadinessLevel.InProgress or ReadinessLevel.NeedsAttention or ReadinessLevel.Error));
-            Ctl<TextBlock>($"StudioSummary{i}").Text = readiness[i].Summary;
-        }
-
-        Ctl<TextBlock>("NextActionTitle").Text = _nextRecommended.Action;
-        Ctl<TextBlock>("NextActionDetail").Text = _nextRecommended.Summary;
-        Ctl<TextBlock>("TopFollowerName").Text = name.Length == 0 ? "New follower" : name;
-        Ctl<TextBlock>("DossierName").Text = name.Length == 0 ? "Unnamed follower" : name;
-        Ctl<TextBlock>("DossierPlugin").Text = plugin.Length == 0 ? "No plugin name yet" : plugin;
-        Ctl<TextBlock>("DossierIdentity").Text = readiness[0].Summary;
-        Ctl<TextBlock>("DossierAppearance").Text = readiness[1].Summary;
-        Ctl<TextBlock>("DossierVoice").Text = readiness[2].Summary;
-        Ctl<TextBlock>("DossierCombat").Text = readiness[3].Summary;
-        Ctl<TextBlock>("DossierLoadout").Text = readiness[4].Summary;
-        Ctl<TextBlock>("DossierPlacement").Text = readiness[5].Summary;
-        Ctl<TextBlock>("DossierDrawerText").Text = string.Join(Environment.NewLine + Environment.NewLine,
-            readiness.Select(item => $"{item.Section.DisplayName()}: {item.Summary}"));
-
-        Ctl<TextBlock>("EnvironmentState").Text = _env is null
-            ? (_indexing ? "Discovering installed environment…" : "Environment needs attention")
-            : $"{_env.ManagerLabel} ready";
-        Ctl<TextBlock>("StudioEnvironmentDetail").Text = _env is null
-            ? "Manager, catalogue and installed content are still being resolved."
-            : $"{_env.EnabledPluginCount:N0} enabled plugins · {(_indexing ? "catalogue indexing" : "catalogue ready")}";
-    }
-
     private void InitializeCommands()
     {
         _commands =
         [
-            new("Open Studio", "Workspace overview", () => OpenSection(WorkspaceSection.Studio)),
-            new("Open Identity", "Name, relationship and progression", () => OpenSection(WorkspaceSection.IdentityProgression)),
-            new("Open Appearance", "Race and RaceMenu face", () => OpenSection(WorkspaceSection.Appearance)),
-            new("Open Voice", "Voice coverage and custom dialogue", () => OpenSection(WorkspaceSection.VoiceDialogue)),
-            new("Open Combat", "Class, skills and transformation", () => OpenSection(WorkspaceSection.CombatSkillsTransformation)),
-            new("Open Loadout", "Equipment, belongings and magic", () => OpenSection(WorkspaceSection.Loadout)),
-            new("Open Placement", "Starting location and routines", () => OpenSection(WorkspaceSection.PlacementRoutines)),
-            new("Open Review", "Validation and build", () => OpenSection(WorkspaceSection.ReviewValidationBuild)),
+            new("Go to Home", "Your followers", () => OpenSection(WorkspaceSection.Studio)),
+            new("Go to Identity", "Name, sex, relationship and progression", () => OpenSection(WorkspaceSection.IdentityProgression)),
+            new("Go to Look", "Race and RaceMenu face", () => OpenSection(WorkspaceSection.Appearance)),
+            new("Go to Voice", "Voice type and what it already says", () => OpenSection(WorkspaceSection.VoiceDialogue)),
+            new("Go to Story & lines", "Character, custom lines, commentary and affinity", () => OpenSection(WorkspaceSection.StoryLines)),
+            new("Go to Combat", "Class, skills and transformation", () => OpenSection(WorkspaceSection.CombatSkillsTransformation)),
+            new("Go to Gear", "Equipment, belongings and magic", () => OpenSection(WorkspaceSection.Loadout)),
+            new("Go to Place", "Where she waits and her routine", () => OpenSection(WorkspaceSection.PlacementRoutines)),
+            new("Go to Review & build", "Check and build", () => OpenSection(WorkspaceSection.ReviewValidationBuild)),
             new("Build follower", "Validate and write the follower package", () =>
             {
                 OpenSection(WorkspaceSection.ReviewValidationBuild);
                 OnBuild(null, new RoutedEventArgs());
+            }),
+            new("New follower…", "Start from a kit, a blank sheet or a profile file",
+                () => OnNewFollower(null, new RoutedEventArgs())),
+            new("Add a line", "Write a new custom line for her", () =>
+            {
+                OpenSection(WorkspaceSection.StoryLines);
+                ShowStoryView(StoryView.Lines);
+                OnAddLine(null, new RoutedEventArgs());
+            }),
+            new("Import lines…", "Read lines from a CSV or JSON table", () => OnImportLines(null, new RoutedEventArgs())),
+            new("Export lines…", "Write her lines to a CSV or JSON table", () => OnExportLines(null, new RoutedEventArgs())),
+            new("Copy authoring brief", "Character, valid values, columns and import commands, for bulk writing",
+                () => OnCopyBrief(null, new RoutedEventArgs())),
+            new("Check before building", "Run the pre-build check now", () =>
+            {
+                OpenSection(WorkspaceSection.ReviewValidationBuild);
+                RunPrecheck();
             }),
             new("Open follower…", "Load a follower you built before, or a saved draft",
                 () => OnOpenFollower(null, new RoutedEventArgs())),
@@ -1645,6 +1545,8 @@ public partial class WizardWindow : Window
                 () => OnCopyDiagnostics(null, new RoutedEventArgs())),
             new("Toggle Guided / Expert", "Change workspace experience", ToggleExperience),
             new("Cycle theme", "Switch to the next visual theme", CycleTheme),
+            new("Settings", "Theme, mode, mod manager, paths and diagnostics", OpenSettings),
+            new("Open log folder", "Where FollowerForge writes its logs", () => OnOpenLogFolder(null, new RoutedEventArgs())),
         ];
         Ctl<ListBox>("CommandList").ItemsSource = _commands;
     }
@@ -1654,9 +1556,10 @@ public partial class WizardWindow : Window
     private void OpenCommandPalette()
     {
         _paletteSource = _commands;
+        CloseSettings();
         Ctl<Border>("CommandPaletteOverlay").IsVisible = true;
         Ctl<TextBox>("CommandSearch").Text = "";
-        Ctl<TextBox>("CommandSearch").PlaceholderText = "Navigate or run a command…";
+        Ctl<TextBox>("CommandSearch").PlaceholderText = "Go to a page or run a command…";
         ShowCommands(_commands);
         Ctl<TextBox>("CommandSearch").Focus();
     }
@@ -1735,9 +1638,14 @@ public partial class WizardWindow : Window
                 CloseCommandPalette();
                 e.Handled = true;
             }
-            else if (Ctl<Border>("DossierDrawer").IsVisible)
+            else if (Ctl<Grid>("SettingsOverlay").IsVisible)
             {
-                Ctl<Border>("DossierDrawer").IsVisible = false;
+                CloseSettings();
+                e.Handled = true;
+            }
+            else if (_cardFloating)
+            {
+                CloseFloatingCard();
                 e.Handled = true;
             }
             return;
@@ -1761,7 +1669,15 @@ public partial class WizardWindow : Window
         }
         else if (e.Key is >= Key.D0 and <= Key.D7)
         {
+            CloseSettings();
             OpenSection((WorkspaceSection)(e.Key - Key.D0));
+            e.Handled = true;
+        }
+        else if (e.Key == Key.D8)
+        {
+            // Story & lines came after the seven stable shortcuts, so it is not a navigator shortcut.
+            CloseSettings();
+            OpenSection(WorkspaceSection.StoryLines);
             e.Handled = true;
         }
     }
@@ -1792,27 +1708,19 @@ public partial class WizardWindow : Window
     private void OnWindowSizeChanged(object? sender, SizeChangedEventArgs e)
     {
         if (!_ready) return;
-        var narrow = e.NewSize.Width < 1180;
-        Ctl<Border>("DossierPanel").IsVisible = !narrow;
-        Ctl<Button>("DossierToggleButton").IsVisible = narrow;
-        // Hiding the panel does not shrink its fixed column: without this the pages kept being
-        // measured 312px narrower than the window and got clipped on the right (these pages have
-        // horizontal scrolling disabled), leaving a dead strip exactly where the dossier had been.
-        Ctl<Grid>("WorkspaceGrid").ColumnDefinitions[2].Width =
-            narrow ? new GridLength(0) : new GridLength(312);
-        if (!narrow) Ctl<Border>("DossierDrawer").IsVisible = false;
+        ApplyCardLayout(e.NewSize.Width);
     }
 
-    private void OnOpenDossier(object? sender, RoutedEventArgs e) =>
-        Ctl<Border>("DossierDrawer").IsVisible = true;
-
-    private void OnCloseDossier(object? sender, RoutedEventArgs e) =>
-        Ctl<Border>("DossierDrawer").IsVisible = false;
-
-    private void OnWindowClosing(object? sender, WindowClosingEventArgs e) => SaveUiPreferences();
+    private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        SaveUiPreferences();
+        SaveExpanders();
+    }
 
     private void SaveUiPreferences()
     {
+        // The screenshot harness renders the real window; it must not overwrite the user's file.
+        if (!PersistUiState) return;
         var size = WindowState == WindowState.Maximized
             ? _preferences.Window
             : new WindowPlacement(Math.Max(1040, Width), Math.Max(700, Height), false);
@@ -1823,7 +1731,7 @@ public partial class WizardWindow : Window
         try
         {
             UiPreferencesStore.Save(_preferences);
-            if (_ready) Ctl<TextBlock>("AutosaveState").Text = "● UI preferences saved";
+            if (_ready) Ctl<TextBlock>("AutosaveState").Text = "UI preferences saved";
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -1842,7 +1750,7 @@ public partial class WizardWindow : Window
         try
         {
             report = DiagnosticsReport.Render(
-                appVersion: typeof(WizardWindow).Assembly.GetName().Version?.ToString(3) ?? "unknown",
+                appVersion: AppVersion.Current,
                 env: _env,
                 isIndexing: _indexing,
                 knownPlaceCount: _library?.Locations.Count ?? 0,
@@ -1860,7 +1768,7 @@ public partial class WizardWindow : Window
                     AmmoCount: _selectedAmmo.Count,
                     SpellCount: _selectedSpells.Count,
                     PerkCount: _selectedPerks.Count,
-                    CustomLineCount: _lines.Count),
+                    CustomLineCount: _lines.Count + _commentaryLines.Count),
                 lastBuildMustFix: _lastMustFix,
                 lastBuildWarnings: _lastBuildWarnings);
         }
@@ -1969,7 +1877,7 @@ public partial class WizardWindow : Window
                     var item = new LocationItem(location);
                     return new DeckRecord(location.Id, item.Display, item.Detail, item.Badge, location.CellEditorId, item);
                 }).ToList();
-            var selected = Ctl<ListBox>("PlaceList").SelectedItem is LocationItem item ? new[] { item.Location.Id } : [];
+            var selected = _selectedPlace is { } item ? new[] { item.Location.Id } : [];
             return new("locations", records, DeckSelectionMode.Single, selected);
         }
     }
@@ -2138,9 +2046,8 @@ public partial class WizardWindow : Window
             case "TransformRace": SelectSingle("TransformRaceList", _transformRaces, selected); break;
             case "TransformSpell": SelectSingle("TransformSpellList", _spells, selected); break;
             case "Location":
-                var places = (_library?.Locations ?? []).Where(location => location.Placeable).Select(location => new LocationItem(location)).ToList();
-                Ctl<ListBox>("PlaceList").ItemsSource = places;
-                Ctl<ListBox>("PlaceList").SelectedItem = places.FirstOrDefault(item => selected.Contains(item.Location.Id));
+                if ((_library?.Locations ?? []).FirstOrDefault(location => location.Placeable && selected.Contains(location.Id)) is { } chosen)
+                    ChoosePlace(new LocationItem(chosen));
                 break;
         }
     }
@@ -2199,7 +2106,7 @@ public partial class WizardWindow : Window
             var files = await StorageProvider.OpenFilePickerAsync(options);
             if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;
 
-            SetStatus(OpenFollower(FollowerReopen.Load(path)));
+            LoadIntoWindow(path);
         }
         catch (Exception ex)
         {
@@ -2273,10 +2180,9 @@ public partial class WizardWindow : Window
         if (!VoiceSource().Any(v => v.FormKey.Equals(voiceKey, StringComparison.OrdinalIgnoreCase)))
             Ctl<ComboBox>("VoiceScopeBox").SelectedIndex = 1;
         Single("VoiceList", "VoiceSearch", VoiceSource(), voiceKey);
-        _lines.Clear();
-        _lines.AddRange(profile.Dialogue.Lines);
-        RefreshLineList();
-        Ctl<CheckBox>("SynthesizeBox").IsChecked = profile.Dialogue.Synthesize;
+        // Character, lines, commentary and affinity are held as the opened records and edited
+        // field by field, so anything the Story page has no control for survives the round trip.
+        LoadStory(profile);
 
         // Combat.
         Single("ClassList", "ClassSearch", _classes, profile.Class.FormKey);
@@ -2346,31 +2252,25 @@ public partial class WizardWindow : Window
         Single("OutfitList", "OutfitSearch", _outfits, profile.Outfit?.FormKey);
         Single("SkinList", "SkinSearch", _skins, profile.SkinArmor?.FormKey);
 
-        // Placement. The list shows the first few hundred places, so hers is put in if absent.
+        // Placement. The chosen place is held by the window, not by the list, so filtering the
+        // list by search, category or hostility can never drop it.
+        _opened = profile;
+        SyncPluginName(); // now that she is "opened", show the plugin file she keeps
         Ctl<TextBox>("PlaceSearch").Text = "";
-        FillPlaces(null);
+        _placeCategory = null;
         LocationItem? Place(string id) =>
             _library?.Locations.FirstOrDefault(l => l.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) is { } found
                 ? new LocationItem(found)
                 : null;
-        var placeList = Ctl<ListBox>("PlaceList");
+        _selectedPlace = null;
         if (profile.Placement.LocationId is { } placeId)
         {
-            var shown = (placeList.ItemsSource as IEnumerable<LocationItem> ?? []).ToList();
-            var match = shown.FirstOrDefault(i => i.Location.Id.Equals(placeId, StringComparison.OrdinalIgnoreCase));
-            if (match is null && Place(placeId) is { } added)
-            {
-                shown.Insert(0, added);
-                placeList.ItemsSource = shown;
-                match = added;
-            }
-            placeList.SelectedItem = match;
-            if (match is null) missing.Add($"place '{placeId}'");
+            _selectedPlace = Place(placeId);
+            if (_selectedPlace is null) missing.Add($"place '{placeId}'");
+            // A hostile place stays visible once it is hers.
+            if (_selectedPlace?.Location.Hostile == true) Ctl<ToggleSwitch>("PlaceHostileBox").IsChecked = true;
         }
-        else
-        {
-            placeList.SelectedItem = null;
-        }
+        RefreshPlaces();
 
         _alternateSpawns.Clear();
         var alternates = profile.EnemyToAlly.Enabled
@@ -2400,9 +2300,11 @@ public partial class WizardWindow : Window
         Ctl<StackPanel>("OwnHubPanel").IsVisible = profile.Hub == HubMode.OwnHub;
 
         ApplyPronouns();
+        _lastBuildHadMustFix = false;
         RefreshWorkspaceChrome();
         Log.Information("Opened follower {Name}: {Missing} choice(s) not installed", profile.Name, missing.Count);
-        return FollowerReopen.Describe(profile, missing, FollowerReopen.SettingsTheWindowCannotShow(profile));
+        return FollowerReopen.Describe(profile, missing, FollowerReopen.SettingsTheWindowCannotShow(profile),
+            FollowerReopen.KeptWithoutControl(profile));
     }
 
     // ---------- building ----------
@@ -2445,7 +2347,7 @@ public partial class WizardWindow : Window
     private string Summary()
     {
         SyncPluginName();
-        var place = (Ctl<ListBox>("PlaceList").SelectedItem as LocationItem)?.Location;
+        var place = _selectedPlace?.Location;
         var face = (Ctl<ListBox>("FaceList").SelectedItem as FaceItem)?.Export;
         return $"""
             Name      {Ctl<TextBox>("NameBox").Text}   ({Ctl<TextBox>("PluginBox").Text})
@@ -2453,7 +2355,8 @@ public partial class WizardWindow : Window
             Face      {face?.Name ?? "(plain default face)"}
             Voice     {Picked("VoiceList")?.Display ?? "(default)"}
             Lines     {LinesSummary()}
-            Class     {Picked("ClassList")?.Display ?? "(default warrior)"}
+            Story     {StorySummary()}
+            Class    {Picked("ClassList")?.Display ?? "(default warrior)"}
             Combat    {Picked("CstyList")?.Display ?? "(race default)"}
             Level     {(Ctl<ComboBox>("LevelModeBox").SelectedIndex == 0 ? "scales with player" : $"fixed at {LevelValue("FixedLevelBox", 20)}")}
             Stats     {StatsSummary()}
@@ -2463,7 +2366,7 @@ public partial class WizardWindow : Window
             Carries   {(_selectedLore.Count == 0 ? "(nothing personal)" : $"{_selectedLore.Count} book(s)/belonging(s)")}
             Magic     {_selectedSpells.Count} spell(s), {_selectedPerks.Count} perk(s)
             Legacy    {Picked("OutfitList")?.Display ?? "(none — using actual equipment)"}
-            Waits at  {place?.Display ?? "(Whiterun, outside)"}
+            Waits at  {place?.Display ?? (KeptHandPlacement() ? "(hand-placed, kept from her profile)" : "(Whiterun, outside)")}
             Routine   {RoutineSummary()}
             Starts    {(Ctl<CheckBox>("E2ABox").IsChecked == true ? CurrentPronouns.Fill($"as an ENEMY at {_alternateSpawns.Count} possible place(s) — beat {{object}} to recruit {{object}}") : _alternateSpawns.Count == 0 ? "always at the place above" : $"at random among {_alternateSpawns.Count} place(s): " + string.Join(", ", _alternateSpawns.Select(x => x.Location.Display)))}
             Regards   you as {CurrentPronouns.Possessive} {(RelationshipRank)Math.Max(0, Ctl<ComboBox>("RelationshipBox").SelectedIndex)}
@@ -2505,18 +2408,26 @@ public partial class WizardWindow : Window
     /// </summary>
     private string LinesSummary()
     {
-        if (_lines.Count == 0) return CurrentPronouns.Fill("(none — only {possessive} voice type's stock dialogue)");
+        var count = _lines.Count + _commentaryLines.Count;
+        if (count == 0) return CurrentPronouns.Fill("(none — only {possessive} voice type's stock dialogue)");
         var voice = Picked("VoiceList")?.Display;
         var spoken = Ctl<CheckBox>("SynthesizeBox").IsChecked == true
                      && _voiceModels.CanMakeFuz && _voiceModels.CanSpeak(voice);
-        return $"{_lines.Count} custom line(s), {(spoken ? "spoken with lip sync" : "SILENT subtitles")}";
+        return $"{_lines.Count} custom line(s), {_commentaryLines.Count} remark(s), {(spoken ? "spoken with lip sync" : "SILENT subtitles")}";
     }
 
-    private FollowerProfile BuildProfile()
+    /// <summary>
+    /// The profile the controls describe, with everything they have no control for carried over
+    /// from the opened profile (<see cref="FollowerReopen.Carry"/>) and the story held as records.
+    /// </summary>
+    private FollowerProfile BuildProfile() =>
+        FollowerReopen.Carry(_opened, BuildProfileFromControls(), placeChosen: _selectedPlace is not null);
+
+    private FollowerProfile BuildProfileFromControls()
     {
         SyncPluginName();
         var name = (Ctl<TextBox>("NameBox").Text ?? "Follower").Trim();
-        var place = (Ctl<ListBox>("PlaceList").SelectedItem as LocationItem)?.Location;
+        var place = _selectedPlace?.Location;
         var face = (Ctl<ListBox>("FaceList").SelectedItem as FaceItem)?.Export;
         var csty = Picked("CstyList");
         var legacyOutfit = Picked("OutfitList");
@@ -2565,6 +2476,9 @@ public partial class WizardWindow : Window
                 Lines = _lines.ToList(),
                 Synthesize = Ctl<CheckBox>("SynthesizeBox").IsChecked == true,
             },
+            Character = _character,
+            Commentary = _commentary with { Lines = _commentaryLines.ToList() },
+            Affinity = _affinity,
             Hub = Ctl<ComboBox>("HubModeBox").SelectedIndex switch
             {
                 1 => HubMode.FreeHubs,
@@ -2739,40 +2653,59 @@ public partial class WizardWindow : Window
     private async void OnBuild(object? s, RoutedEventArgs e)
     {
         var log = Ctl<TextBox>("BuildLog");
-        if (_env is null) { log.Text = "Still reading your setup — try again in a moment."; return; }
-        if (string.IsNullOrWhiteSpace(Ctl<TextBox>("NameBox").Text)) { log.Text = WizardCopy.SheNeedsName(CurrentPronouns); return; }
+        if (_env is null)
+        {
+            log.Text = "Still reading your setup — try again in a moment.";
+            SetStatus(log.Text);
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(Ctl<TextBox>("NameBox").Text))
+        {
+            log.Text = WizardCopy.NeedsName(CurrentPronouns);
+            SetStatus(log.Text);
+            OpenSection(WorkspaceSection.IdentityProgression);
+            Ctl<TextBox>("NameBox").Focus();
+            return;
+        }
 
         Ctl<Button>("BuildButton").IsEnabled = false;
         log.Text = "Building…";
         var profile = BuildProfile();
         var wantZip = Ctl<CheckBox>("ZipBox").IsChecked == true;
 
+        Ctl<Button>("CardBuildButton").IsEnabled = false;
+        Ctl<TextBlock>("LastBuildState").Text = "Building…";
         try
         {
-            var (text, dir, groups) = await Task.Run(() => RunBuild(profile, wantZip));
+            var (text, dir, groups, findings) = await Task.Run(() => RunBuild(profile, wantZip));
             log.Text = text;
             _lastOutputDir = dir;
             Ctl<Button>("OpenFolderButton").IsEnabled = dir is not null;
-            Ctl<ItemsControl>("MustFixList").ItemsSource = groups.MustFix;
-            Ctl<ItemsControl>("WarningList").ItemsSource = groups.CheckBeforeBuilding;
-            Ctl<ItemsControl>("InformationList").ItemsSource = groups.Information;
+            ShowBuildFindings(findings, dir is not null);
             _lastBuildHadMustFix = groups.MustFix.Count > 0;
             _lastMustFix = groups.MustFix;
             _lastBuildWarnings = groups.CheckBeforeBuilding;
+            SetStatus(dir is not null
+                ? WizardCopy.DoneReady(CurrentPronouns)
+                : "The build stopped. The must-fix list on Review & build says why.");
         }
         catch (Exception ex)
         {
             log.Text = "Build failed: " + ex.Message;
+            Ctl<TextBlock>("LastBuildState").Text = "Build failed: " + ex.Message;
+            Ctl<Expander>("BuildLogExpander").IsExpanded = true;
             _lastBuildHadMustFix = true;
         }
         finally
         {
             Ctl<Button>("BuildButton").IsEnabled = true;
+            Ctl<Button>("CardBuildButton").IsEnabled = true;
             RefreshWorkspaceChrome();
         }
     }
 
-    private (string Text, string? Dir, ReviewFindingGroups Groups) RunBuild(FollowerProfile profile, bool zip)
+    private (string Text, string? Dir, ReviewFindingGroups Groups, IReadOnlyList<ValidationFinding> Findings)
+        RunBuild(FollowerProfile profile, bool zip)
     {
         var workspace = AppUserSettings.DefaultWorkspaceRoot;
         var publishRoot = AppUserSettings.Load(warning: message => Log.Warning("{Warning}", message)).WorkspaceRoot;
@@ -2844,7 +2777,7 @@ public partial class WizardWindow : Window
             sb.AppendLine();
             sb.AppendLine(WizardCopy.FindHer(p));
             return (sb.ToString(), result.Success ? result.OutputDirectory : null,
-                ReviewFindingGroups.From(result.Validation.Findings));
+                ReviewFindingGroups.From(result.Validation.Findings), result.Validation.Findings);
         }
         finally { catalog?.Dispose(); }
     }

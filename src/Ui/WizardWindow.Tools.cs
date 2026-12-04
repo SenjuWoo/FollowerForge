@@ -89,7 +89,10 @@ public partial class WizardWindow
     {
         try
         {
-            SetStatus(OpenFollower(FollowerReopen.Load(profilePath)));
+            var status = OpenFollower(FollowerReopen.Load(profilePath));
+            _openedPath = profilePath;
+            if (_navigator.Current == WorkspaceSection.Studio) OpenSection(WorkspaceSection.IdentityProgression);
+            SetStatus(status);
         }
         catch (Exception ex)
         {
@@ -116,6 +119,7 @@ public partial class WizardWindow
             });
             if (file?.TryGetLocalPath() is not { } path) return;
             ProfileIo.Save(path, profile);
+            _openedPath = path;
             Log.Information("Saved draft {Path}", path);
             SetStatus($"Saved {profile.Name}. Open follower… lists drafts saved in the default folder.");
         }
@@ -159,6 +163,7 @@ public partial class WizardWindow
     {
         var log = Ctl<TextBox>("BuildLog");
         OpenSection(WorkspaceSection.ReviewValidationBuild);
+        Ctl<Expander>("BuildLogExpander").IsExpanded = true;
         Ctl<Button>("BuildButton").IsEnabled = false;
         var zip = Ctl<CheckBox>("ZipBox").IsChecked == true;
         log.Text = $"Rebuilding {entries.Count} follower(s)…";
@@ -188,12 +193,15 @@ public partial class WizardWindow
                 return (sb.ToString(), result.Failed);
             });
             log.Text = text.Item1;
-            SetStatus(text.Failed == 0 ? $"Rebuilt {entries.Count} follower(s)." : $"{text.Failed} rebuild(s) failed — see the log below.");
+            Ctl<Expander>("BuildLogExpander").IsExpanded = true;
+            SetStatus(text.Failed == 0 ? $"Rebuilt {entries.Count} follower(s)." : $"{text.Failed} rebuild(s) failed — see the build log.");
+            RefreshLibrary();
         }
         catch (Exception ex)
         {
             Log.Error(ex, "Rebuild failed");
             log.Text = "Rebuild failed: " + ex.Message;
+            SetStatus(log.Text);
         }
         finally
         {
@@ -205,24 +213,11 @@ public partial class WizardWindow
     /// Said once when the window is ready: how many of this user's followers carry the speed-0
     /// defect, and the one click that fixes them. Empty when none do.
     /// </summary>
-    private string RebuildNotice()
+    internal static string RebuildNotice(IReadOnlyList<LibraryEntry> entries)
     {
-        try
-        {
-            var entries = FollowerLibrary.Scan(LibraryRoots());
-            var count = entries.Count(x => x.NeedsRebuild);
-            Ctl<TextBlock>("LibrarySummary").Text = entries.Count == 0
-                ? "No built followers yet"
-                : $"{entries.Count} follower(s) built"
-                  + (count > 0 ? $" · {count} need a rebuild (built before 3.8.0)" : " · all current");
-            return count == 0 ? "" : $"  {count} of your followers were built before 3.8.0 and may run on the spot — "
-                                     + "Rebuild followers… on the Studio page fixes them.";
-        }
-        catch (Exception ex)
-        {
-            Log.Warning(ex, "Could not scan built followers");
-            return "";
-        }
+        var count = entries.Count(x => x.NeedsRebuild);
+        return count == 0 ? "" : $"  {count} of your followers were built before 3.8.0 and may run on the spot — "
+                                 + "Rebuild followers… on Home fixes them.";
     }
 
     // ---------- pack ----------
@@ -285,6 +280,7 @@ public partial class WizardWindow
             log.Text = $"Pack written: {result.ZipPath}\n\n"
                        + string.Concat(result.Followers.Select(f => $"  - {f}\n"))
                        + $"\n{result.Files} files. Install it with Vortex or MO2 like any other mod.";
+            Ctl<Expander>("BuildLogExpander").IsExpanded = true;
             _lastOutputDir = Path.GetDirectoryName(result.ZipPath);
             Ctl<Button>("OpenFolderButton").IsEnabled = true;
             SetStatus($"Packed {result.Followers.Count} follower(s).");
@@ -293,7 +289,7 @@ public partial class WizardWindow
         {
             Log.Error(ex, "Pack failed");
             log.Text = "No pack was written. " + ex.Message;
-            SetStatus("Pack failed — see the log below.");
+            SetStatus("Pack failed — see the build log.");
         }
     }
 
@@ -301,7 +297,6 @@ public partial class WizardWindow
 
     private async void OnRepairPlugin(object? sender, RoutedEventArgs e)
     {
-        var log = Ctl<TextBox>("BuildLog");
         try
         {
             var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
@@ -311,8 +306,23 @@ public partial class WizardWindow
                 FileTypeFilter = [new FilePickerFileType("Skyrim plugin") { Patterns = ["*.esp", "*.esl", "*.esm"] }],
             });
             if (files.Count == 0 || files[0].TryGetLocalPath() is not { } plugin) return;
+            RepairPlugin(plugin);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not choose a plugin to repair");
+            SetStatus("Could not choose a plugin: " + ex.Message);
+        }
+    }
 
+    /// <summary>Writes a repaired copy of <paramref name="plugin"/>; the original is never changed.</summary>
+    private async void RepairPlugin(string plugin)
+    {
+        var log = Ctl<TextBox>("BuildLog");
+        try
+        {
             OpenSection(WorkspaceSection.ReviewValidationBuild);
+            Ctl<Expander>("BuildLogExpander").IsExpanded = true;
             log.Text = "Repairing…";
             var outDir = Path.Combine(AppUserSettings.DefaultWorkspaceRoot, "repaired");
             var env = _env;
@@ -352,6 +362,7 @@ public partial class WizardWindow
         {
             Log.Error(ex, "Repair failed");
             log.Text = "Repair failed: " + ex.Message;
+            SetStatus(log.Text);
         }
     }
 }
