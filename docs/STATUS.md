@@ -1,13 +1,14 @@
 # What is verified, and what is not
 
-This page holds the detailed status that used to live in the README. It describes the 4.0.0 source
+This page holds the detailed status that used to live in the README. It describes the 4.0.1 source
 tree: the repository root (`src/`, `tools/`, `docs/`) is the one source tree, and
 Git tags are the rollback. The evidence for
 each line is in `PLAN.md` and `CHANGELOG.txt`.
 
 ## Release status
 
-- **4.0.0** follows 3.9.0 (released 2026-11-26) and carries everything it added (Your followers,
+- **4.0.1** follows 4.0.0 (released 2026-12-04) and fixes the regressions reported against it.
+  **4.0.0** followed 3.9.0 (released 2026-11-26) and carries everything it added (Your followers,
   packs, repair, drafts). The releases page says which version is the latest.
 - The repository is one source tree. There is no snapshot folder to pick; build from the root, or
   check out a tag to go back.
@@ -15,7 +16,14 @@ each line is in `PLAN.md` and `CHANGELOG.txt`.
 ## Verified in this tree
 
 - The repository root is the single source tree; `tools/Verify.ps1` is the one gate (build, tests, command-line smoke test, docs in step, privacy scan)
-- 897 Release tests pass on the 4.0.0 tree, with 0 build warnings; CI runs the same suite on every push
+- 921 Release tests pass on the 4.0.1 tree, with 0 build warnings; CI runs the same suite on every push
+- Tint layers: on a real load order a follower with a preset appearance got TintLayers index 24 for RaceMenu slot 0 and index 28 for slot 3 (read back from the written plugin), and QNAM (TextureLighting) carried the skin tone's RGB with alpha 0
+- Hair tint: the written head mesh stores the preset's HairColor RGB doubled (clamped at 1.0), matching the 2x value measured on loose vanilla heads
+- Complexion fallback: the catalogue now stores every TextureSet's texture paths; a build with no `headTexture` but matching `faceTextures` paths wrote the matched TextureSet (000800:Shard Companion.esp on the test load order) into the NPC's HeadTexture and reported `FACE_HEAD_TEXTURE_FROM_PATHS`; an exact slot set is preferred over a superset
+- A catalogue written before index version 3 is treated as stale and rebuilt by the window; `fforge index --if-stale` rebuilt the test load order to 2,993 plugins and 363,351 records
+- Every multi-select list in the window uses `Multiple,Toggle` (XAML guard test); the deck grid keeps its Ctrl+click hint
+- Vortex setup: selection validation, the `vortex-settings.json` round trip, and discovery with chosen Vortex folder, staging folder and game folder are covered by tests
+- Reopening: the `_head` suffix counts as the same face export, an opened profile without an export name keeps its explicit paths, and an unscanned export keeps a stand-in face row backed by the stored paths
 - A real load order scans to 4,018 places, including base-game inns and farms, and a follower built at a farm passes placement validation
 - A profile without the new character features builds byte-identical records to 3.9.0
 - The full example profile (`docs/examples/character-full.json`) validates and builds through the command line
@@ -42,6 +50,9 @@ each line is in `PLAN.md` and `CHANGELOG.txt`.
 
 ## Not claimed
 
+- In-game confirmation of any 4.0.1 change: the tint-index mapping, the QNAM alpha, the doubled hair tint, the path-matched complexion, the toggle pickers and the Vortex setup dialog were verified by tests and against written plugin files only
+- That a person has clicked through the Vortex setup dialog or the changed pickers; the windows were built and tested headlessly
+- That the tint index mapping agrees with every custom race: it reads the race's own TintMasks list, and a race with no readable TintMasks keeps the preset's slot numbers with a logged warning
 - In-game confirmation of the placement, the tint, the face list, or the head-part audit. Rebuild to pick up the placement fix; an already-built plugin keeps its old coordinates
 - That every "she runs on the spot" or "she is gone after a door" report had this cause. A follower parked at the world origin is consistent with them
 - That GitHub issue #2's reporter used a custom-race preset. The mechanism is proven on a preset that does; the audit is what makes the next report decidable

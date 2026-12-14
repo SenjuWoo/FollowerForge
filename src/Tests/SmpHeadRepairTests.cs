@@ -271,12 +271,16 @@ public sealed class SmpHeadRepairTests : IDisposable
 
     // ------------------------------------------------------------------ hair colour and textures
 
-    /// <summary>RaceMenu stores hairColor as 0x00RRGGBB; the NIF's hair tint is 0..1 RGB.</summary>
+    /// <summary>
+    /// RaceMenu stores hairColor as 0x00RRGGBB; the NIF's hair tint is 0..1 RGB at twice the
+    /// HairColor record bytes (vanilla loose heads store 2x the record value: 26,28,28 -> 52,56,56).
+    /// </summary>
     [Theory]
     [InlineData(0xFFFF0000u, 1f, 0f, 0f)]
     [InlineData(0xFF00FF00u, 0f, 1f, 0f)]
     [InlineData(0xFF0000FFu, 0f, 0f, 1f)]
-    [InlineData(0x00BBA58Bu, 0xBB / 255f, 0xA5 / 255f, 0x8B / 255f)]
+    [InlineData(0x003C5032u, 120 / 255f, 160 / 255f, 100 / 255f)]
+    [InlineData(0x00808000u, 1f, 1f, 0f)]
     public void The_presets_hair_colour_is_written_into_the_hair_tint_shader(uint argb, float r, float g, float b)
     {
         var export = WriteNif("export.nif", nif =>
@@ -329,7 +333,7 @@ public sealed class SmpHeadRepairTests : IDisposable
         using var head = new NifHeadFile();
         head.Load(OutputNif);
         var tint = head.HairTint(head.Shapes().Single(s => head.ShapeName(s) == "FemaleBrowsHuman06"));
-        Assert.Equal(0x11 / 255f, tint!.Value.R, 3);
+        Assert.Equal(0x22 / 255f, tint!.Value.R, 3);
         Assert.Single(Codes(result, "FACEGEN_HAIR_TINT_SET"));
         Assert.Empty(Codes(result, "FACEGEN_HAIR_SHAPES"));
         var missing = Assert.Single(result.Findings, f => f.Code == "FACEGEN_TEX_MISSING");

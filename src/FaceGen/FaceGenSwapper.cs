@@ -292,9 +292,16 @@ public sealed class FaceGenSwapper(ILogger log)
             $"Hair colour #{packed & 0xFFFFFF:X6} written into the head's hair shading: {string.Join(", ", written)}."));
     }
 
-    /// <summary>0xAARRGGBB (RaceMenu's hairColor; alpha unused) as the NIF's 0..1 RGB hair tint.</summary>
+    /// <summary>
+    /// 0xAARRGGBB (RaceMenu's hairColor; alpha unused) as the NIF's 0..1 RGB hair tint.
+    /// The head's hairTintColor is TWICE the HairColor record's RGB, measured on vanilla loose
+    /// heads: Addvar's (26,28,28) is stored as 52,56,56 and Beirand's Chestnut (66,53,45) as
+    /// 132,106,90. Writing the bytes raw made every preset's hair render darker than intended.
+    /// </summary>
     internal static (float R, float G, float B) HairTintFromArgb(uint argb) =>
-        (((argb >> 16) & 0xFF) / 255f, ((argb >> 8) & 0xFF) / 255f, (argb & 0xFF) / 255f);
+        (HairTintByte((argb >> 16) & 0xFF), HairTintByte((argb >> 8) & 0xFF), HairTintByte(argb & 0xFF));
+
+    private static float HairTintByte(uint value) => Math.Min(1f, value * 2f / 255f);
 
     private static string ToHex(float r, float g, float b) =>
         $"{(int)MathF.Round(Math.Clamp(r, 0, 1) * 255):X2}{(int)MathF.Round(Math.Clamp(g, 0, 1) * 255):X2}{(int)MathF.Round(Math.Clamp(b, 0, 1) * 255):X2}";

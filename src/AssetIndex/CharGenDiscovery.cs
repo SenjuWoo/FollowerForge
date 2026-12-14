@@ -401,6 +401,24 @@ public sealed class CharGenDiscovery(ILogger log)
                 }
             }
 
+            // RaceMenu 0.5 presets can omit actor.headTexture while still listing the face
+            // texture set's paths here. Kept so the build can find the complexion record (FTST)
+            // by path instead of falling back to the race default.
+            var faceTextures = new List<FaceTextureRef>();
+            if (root.TryGetProperty("faceTextures", out var faceTextureArray)
+                && faceTextureArray.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var texture in faceTextureArray.EnumerateArray())
+                {
+                    if (!texture.TryGetProperty("index", out var slotElement)
+                        || !slotElement.TryGetInt32(out var slot)
+                        || !texture.TryGetProperty("texture", out var pathElement)
+                        || pathElement.GetString() is not { Length: > 0 } path)
+                        continue;
+                    faceTextures.Add(new FaceTextureRef(slot, path));
+                }
+            }
+
             // Counted here rather than by a second pass over the same file: a build used to open
             // and parse every preset twice, once for the appearance and once for this number.
             var bodyMorphCount = 0;
@@ -426,6 +444,7 @@ public sealed class CharGenDiscovery(ILogger log)
                     FaceMorphs = faceMorphs,
                     FacePresets = facePresets,
                     TintLayers = tintLayers,
+                    FaceTextures = faceTextures,
                     HairColorArgb = hairColor,
                     SkinToneRgba = skinTone,
                     HeadTextureSet = headTexture,

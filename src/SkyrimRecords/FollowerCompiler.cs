@@ -55,7 +55,8 @@ public sealed class FollowerCompiler(ILogger log)
         ICombatStyleGetter? combatStyleToClone = null, ICellGetter? placementCellSource = null,
         string? voiceTypeEditorId = null, FormKey? vampireRace = null,
         IReadOnlyList<(SpawnLocation Location, ICellGetter? CellSource)>? alternateSpawns = null,
-        Func<FormKey, IWorldspaceGetter?>? worldspaceSource = null)
+        Func<FormKey, IWorldspaceGetter?>? worldspaceSource = null,
+        IReadOnlyList<ushort>? tintMaskIndices = null)
     {
         var modKey = ModKey.FromFileName(profile.PluginName);
         var mod = new SkyrimMod(modKey, VanillaForms.Release) { IsSmallMaster = true };
@@ -63,7 +64,7 @@ public sealed class FollowerCompiler(ILogger log)
 
         // --- Allocation order is FIXED for determinism: NPC, [CSTY], RELA, ACHR ---
         var npc = mod.Npcs.AddNew($"{prefix}NPC");
-        ConfigureNpc(npc, profile, prefix, mod, combatStyleToClone);
+        ConfigureNpc(npc, profile, prefix, mod, combatStyleToClone, tintMaskIndices);
         ApplyVampirism(npc, profile, vampireRace);
 
         // Optional and experimental; emits nothing at all unless explicitly enabled.
@@ -222,7 +223,7 @@ public sealed class FollowerCompiler(ILogger log)
     }
 
     private void ConfigureNpc(Npc npc, FollowerProfile profile, string prefix, SkyrimMod mod,
-        ICombatStyleGetter? combatStyleToClone)
+        ICombatStyleGetter? combatStyleToClone, IReadOnlyList<ushort>? tintMaskIndices)
     {
         npc.Name = profile.Name;
         ApplyEngineDefaults(npc);
@@ -393,11 +394,12 @@ public sealed class FollowerCompiler(ILogger log)
         if (profile.Essential) flags |= NpcConfiguration.Flag.Essential;
         npc.Configuration.Flags = flags;
 
-        ApplyAppearance(npc, profile.Appearance, prefix, mod);
+        ApplyAppearance(npc, profile.Appearance, prefix, mod, tintMaskIndices);
     }
 
     private static void ApplyAppearance(
-        Npc npc, AppearanceSpec appearance, string prefix, SkyrimMod mod)
+        Npc npc, AppearanceSpec appearance, string prefix, SkyrimMod mod,
+        IReadOnlyList<ushort>? tintMaskIndices = null)
     {
         npc.Weight = Math.Clamp(appearance.Weight, 0f, 100f);
 
@@ -462,10 +464,19 @@ public sealed class FollowerCompiler(ILogger log)
             npc.TintLayers.Clear();
             foreach (var tint in appearance.TintLayers)
             {
+                // RaceMenu stores the tint slot (position in the race's tint-mask list, 0 = skin
+                // tone); the record needs the mask's own index. Writing slot 0 raw put the skin
+                // tone on a mask the race does not have, so the face fell back to a default tone.
+                var index = tint.Index;
+                if (tintMaskIndices is not null)
+                {
+                    if (tint.Index >= tintMaskIndices.Count) continue;
+                    index = tintMaskIndices[tint.Index];
+                }
                 var color = ArgbColor(tint.ArgbColor);
                 npc.TintLayers.Add(new TintLayer
                 {
-                    Index = tint.Index,
+                    Index = index,
                     Color = color,
                     // RaceMenu packs layer intensity into the ARGB alpha byte. TINV is a
                     // 0..1 interpolation value, not a boolean presence flag.
@@ -482,9 +493,12 @@ public sealed class FollowerCompiler(ILogger log)
             npc.HairColor.SetTo(colorRecord.FormKey);
         }
 
-        npc.TextureLighting = TryParseRgba(appearance.SkinToneRgba, out var skinColor)
+        // QNAM (TextureLighting) is stored with alpha 0 on vanilla NPCs, and equals the skin
+        // tone's RGB. Alpha stays 0; the RGB comes from the preset's skin tint (slot 0).
+        var skin = TryParseRgba(appearance.SkinToneRgba, out var skinColor)
             ? skinColor
             : System.Drawing.Color.FromArgb(255, 255, 255, 255);
+        npc.TextureLighting = System.Drawing.Color.FromArgb(0, skin.R, skin.G, skin.B);
 
         // Pin the complexion the preset was made with. The race default is only right by luck,
         // and when it is wrong the exported head and the body meet at a visible neck seam.

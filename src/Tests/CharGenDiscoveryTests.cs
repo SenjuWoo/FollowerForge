@@ -38,6 +38,11 @@ public sealed class CharGenDiscoveryTests
                   "tintInfo": [
                     { "index": 0, "color": 4294966267,
                       "texture": "Actors\\Character\\Character Assets\\TintMasks\\SkinTone.dds" }
+                  ],
+                  "faceTextures": [
+                    { "index": 0, "texture": "Actors\\Character\\DWRaces\\TigerKhajiit\\femalehead.dds" },
+                    { "index": 1, "texture": "Actors\\Character\\DWRaces\\TigerKhajiit\\femalehead_msn.dds" },
+                    { "index": 3, "texture": "Actors\\Character\\DWRaces\\TigerKhajiit\\FemaleHead_s.dds" }
                   ]
                 }
                 """);
@@ -57,6 +62,11 @@ public sealed class CharGenDiscoveryTests
             // Dropping this is what leaves the follower on her race's default complexion while
             // the exported head keeps the preset's — a skin-tone seam at the neck.
             Assert.Equal("051648:Skyrim.esm", appearance.HeadTextureSet?.FormKey);
+            // RaceMenu 0.5 saves can omit actor.headTexture; the faceTextures paths still name the
+            // complexion record when that happens.
+            Assert.Equal(3, appearance.FaceTextures.Count);
+            Assert.Contains(appearance.FaceTextures, t => t.Index == 1
+                && t.Path == @"Actors\Character\DWRaces\TigerKhajiit\femalehead_msn.dds");
             Assert.Contains("Even More Eyes.esp", plugins);
         }
         finally

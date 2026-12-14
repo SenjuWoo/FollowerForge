@@ -58,6 +58,11 @@ public partial class WizardWindow : Window
     private Dictionary<string, VoiceCoverage>? _coverage;
     private bool _restoringMultiSelection;
     private IReadOnlyList<FaceItem> _faces = [];
+    /// <summary>
+    /// Stand-in face row for an opened follower whose export is no longer in the scanned face
+    /// list. Keeps her face chosen so a rebuild preserves the appearance block she was built with.
+    /// </summary>
+    private FaceItem? _facePlaceholder;
     // Races are split: ten vanilla by default, hundreds of custom ones only on request.
     private IReadOnlyList<PickerItem> _vanillaRaces = [], _customRaces = [], _creatureRaces = [];
     private IReadOnlyList<PickerItem> _races
@@ -106,6 +111,8 @@ public partial class WizardWindow : Window
 
     private bool _mo2SetupOpen;
     private bool _skipMo2SetupPromptOnce;
+    private bool _vortexSetupOpen;
+    private bool _skipVortexSetupPromptOnce;
     private UiPreferences _preferences;
     private readonly WorkspaceNavigator _navigator = new();
     private CategoryReadiness? _nextRecommended;
@@ -394,6 +401,10 @@ public partial class WizardWindow : Window
                       + "  Details are in " + DiagnosticsReport.Redact(UiLog.Directory) + ".");
             if (ManagerPreference.PreferMo2)
                 await ShowMo2SetupDialogAsync();
+            else if (_skipVortexSetupPromptOnce)
+                _skipVortexSetupPromptOnce = false;
+            else
+                await ShowVortexSetupDialogAsync();
         }
     }
 
@@ -526,11 +537,97 @@ public partial class WizardWindow : Window
         _coverage = null;
         _library = null;
         _faces = [];
+        _facePlaceholder = null;
         _env = null;
         LocationLibraryBuilder.Invalidate();
         SetStatus(result.ReturnToAutomatic
             ? "Returning to automatic MO2 detection..."
             : "Switching to the selected MO2 profile and re-indexing...");
+
+        await Task.Delay(50);
+        await LoadEverythingAsync();
+        return true;
+    }
+
+    private async void OnVortexSetup(object? sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+        try
+        {
+            await ShowVortexSetupDialogAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Unexpected Vortex setup failure");
+            SetStatus("Could not open Vortex setup: " + ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Settings → Vortex setup: lets the user pick their Vortex folder, staging folder or Skyrim SE
+    /// folder when automatic discovery cannot find them, then re-indexes with the saved choice.
+    /// </summary>
+    private async Task<bool> ShowVortexSetupDialogAsync()
+    {
+        if (_vortexSetupOpen) return false;
+        VortexSetupResult? result;
+        _vortexSetupOpen = true;
+        try
+        {
+            var current = VortexUserSettings.Load(warning: message => Log.Warning("{Warning}", message));
+            var dialog = new VortexSetupWindow(current);
+            result = await dialog.ShowDialog<VortexSetupResult?>(this);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not open Vortex setup dialog");
+            SetStatus("Could not open Vortex setup: " + ex.Message);
+            return false;
+        }
+        finally
+        {
+            // Release the modal guard before reload so a failing discovery can reopen setup with
+            // the saved values instead of dead-ending.
+            _vortexSetupOpen = false;
+        }
+
+        if (result is null) return false;
+        try
+        {
+            if (result.ReturnToAutomatic)
+            {
+                VortexUserSettings.Clear();
+                _skipVortexSetupPromptOnce = true;
+            }
+            else if (result.Selection is not null)
+            {
+                VortexUserSettings.Save(result.Selection);
+            }
+            else
+            {
+                return false;
+            }
+
+            // Saving Vortex folders means the user wants Vortex, even if MO2 was preferred.
+            ManagerPreference.SetPreferMo2(false);
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "Could not save Vortex setup");
+            SetStatus("Could not save Vortex setup: " + ex.Message);
+            return false;
+        }
+
+        _loadCts?.Cancel();
+        _coverage = null;
+        _library = null;
+        _faces = [];
+        _facePlaceholder = null;
+        _env = null;
+        LocationLibraryBuilder.Invalidate();
+        SetStatus(result.ReturnToAutomatic
+            ? "Returning to automatic Vortex detection..."
+            : "Using the chosen Vortex folders and re-indexing...");
 
         await Task.Delay(50);
         await LoadEverythingAsync();
@@ -561,6 +658,7 @@ public partial class WizardWindow : Window
         _coverage = null;
         _library = null;
         _faces = [];
+        _facePlaceholder = null;
         LocationLibraryBuilder.Invalidate();
 
         var env = Ctl<TextBlock>("EnvLine");
@@ -733,12 +831,19 @@ public partial class WizardWindow : Window
             .ToList();
 
         // Usable faces first: the ones that would fail the build sink to the bottom rather than
-        // sitting among the good ones looking identical.
+        // sitting among the good ones looking identical. A stand-in row for the follower opened
+        // last survives a rescan while her export is still missing from the scanned list.
+        var previousPlaceholder = _facePlaceholder;
         _faces = new CharGenDiscovery(Log).Discover(_env!)
             .Select(e => new FaceItem(e))
             .OrderBy(f => f.IsUsable ? 0 : 1)
             .ThenBy(f => f.Export.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
+        _facePlaceholder = previousPlaceholder is not null
+            && !_faces.Any(f => FollowerReopen.SameFaceExport(previousPlaceholder.Export.Name, f.Export.Name))
+                ? previousPlaceholder
+                : null;
+        if (_facePlaceholder is not null) _faces = _faces.Prepend(_facePlaceholder).ToList();
 
         Avalonia.Threading.Dispatcher.UIThread.Post(() =>
         {
@@ -763,6 +868,8 @@ public partial class WizardWindow : Window
             Fill("ArmorAccessoriesList", _armorAccessories, null);
             Fill("ArmorOtherList", _armorOther, null);
             Ctl<ListBox>("FaceList").ItemsSource = _faces;
+            if (_facePlaceholder is not null && _faces.Contains(_facePlaceholder))
+                Ctl<ListBox>("FaceList").SelectedItem = _facePlaceholder;
             var note = new CharGenDiscovery(Log).EmptyCatalogueMessage(_env!);
             var catalogueNote = Ctl<TextBlock>("FaceCatalogueNote");
             catalogueNote.Text = note;
@@ -1539,6 +1646,8 @@ public partial class WizardWindow : Window
             new("Repair a plugin…", "Fix a follower plugin an older FollowerForge built, without its profile",
                 () => OnRepairPlugin(null, new RoutedEventArgs())),
             new("Paths…", "xVASynth and output folders", () => OnPathsSetup(null, new RoutedEventArgs())),
+            new("Vortex setup…", "Choose the Vortex folder, staging folder or Skyrim folder",
+                () => OnVortexSetup(null, new RoutedEventArgs())),
             new("MO2 setup…", "Choose ModOrganizer.ini and profile", () => OnMo2Setup(null, new RoutedEventArgs())),
             new("Switch manager", "Flip Vortex / Mod Organizer 2", () => OnManagerSwitch(null, new RoutedEventArgs())),
             new("Copy diagnostics", "Setup + choices + last build, for a bug report",
@@ -2166,14 +2275,37 @@ public partial class WizardWindow : Window
 
         Ctl<TextBox>("FaceSearch").Text = "";
         var faceList = Ctl<ListBox>("FaceList");
-        faceList.ItemsSource = _faces;
+        // A stand-in row added for the follower opened last belongs to that follower only.
+        if (_facePlaceholder is not null)
+        {
+            _faces = _faces.Where(f => !ReferenceEquals(f, _facePlaceholder)).ToList();
+            _facePlaceholder = null;
+        }
         var faceName = profile.Appearance.CharGenExportName;
-        faceList.SelectedItem = faceName is null
+        var chosenFace = faceName is null
             ? null
-            : _faces.FirstOrDefault(f =>
-                f.Export.Name.Equals(faceName, StringComparison.OrdinalIgnoreCase)
-                || f.Export.Name.Equals(faceName + "_head", StringComparison.OrdinalIgnoreCase));
-        if (faceName is not null && faceList.SelectedItem is null) missing.Add($"face export '{faceName}'");
+            : _faces.FirstOrDefault(f => FollowerReopen.SameFaceExport(faceName, f.Export.Name));
+        if (faceName is not null && chosenFace is null)
+        {
+            // Her export is not in the scanned face list any more (moved, deleted, or cleared by
+            // the mod manager). Keep a stand-in row selected with the paths stored in her profile:
+            // leaving the list empty used to drop the whole appearance block on the next build.
+            var stored = profile.Appearance;
+            _facePlaceholder = new FaceItem(new CharGenExport
+            {
+                Name = faceName,
+                NifPath = stored.CharGenNifPath ?? "",
+                TintDdsPath = stored.CharGenTintPath,
+                JslotPath = stored.JslotPath,
+                HeadShapeCount = -1,
+                PresetAppearance = stored,
+            });
+            _faces = _faces.Prepend(_facePlaceholder).ToList();
+            chosenFace = _facePlaceholder;
+            missing.Add($"face export '{faceName}'");
+        }
+        faceList.ItemsSource = _faces;
+        faceList.SelectedItem = chosenFace;
 
         // Voice. The default list hides voices with no follower dialogue; widen it when needed.
         var voiceKey = profile.VoiceType.FormKey;

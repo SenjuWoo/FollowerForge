@@ -156,6 +156,20 @@ public static class FollowerReopen
         return notes;
     }
 
+    /// <summary>
+    /// True when the window's face choice names the same export the opened profile had. RaceMenu
+    /// writes "&lt;name&gt;_head.nif" while a saved profile may carry the bare name (or the reverse),
+    /// and an opened profile can also have no export name at all (explicit paths only); both
+    /// count as unchanged, so her appearance block stands instead of being reset to defaults.
+    /// </summary>
+    public static bool SameFaceExport(string? opened, string? built) =>
+        opened is null
+            ? built is null
+            : built is not null
+              && (opened.Equals(built, StringComparison.OrdinalIgnoreCase)
+                  || opened.Equals(built + "_head", StringComparison.OrdinalIgnoreCase)
+                  || built.Equals(opened + "_head", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>A position given as a cell and coordinates rather than a place from the library.</summary>
     public static bool IsHandPlaced(PlacementSpec placement) =>
         placement.LocationId is null && placement.Cell is { } cell
@@ -180,8 +194,7 @@ public static class FollowerReopen
         if (opened is null) return built;
 
         var sameName = string.Equals(opened.Name.Trim(), built.Name.Trim(), StringComparison.Ordinal);
-        var sameFace = string.Equals(opened.Appearance.CharGenExportName, built.Appearance.CharGenExportName,
-            StringComparison.OrdinalIgnoreCase);
+        var sameFace = SameFaceExport(opened.Appearance.CharGenExportName, built.Appearance.CharGenExportName);
 
         return built with
         {

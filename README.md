@@ -90,6 +90,8 @@ FollowerForge auto-detects Vortex first unless MO2 is preferred. The manager swi
 
 MO2 users can click **MO2 setup...** to pick the exact `ModOrganizer.ini` and profile, inspect resolved paths, save that selection, or return to automatic detection. Click **Paths...** for xVASynth and the built-mod output folder.
 
+Vortex users can click **Vortex setup...** to pick their Vortex Skyrim SE folder (the one with `profiles\` and `mods\`), an optional mod staging folder and an optional Skyrim SE folder when detection cannot find them (for example a setup under `C:\games`). Leave the optional boxes empty for automatic detection; a failed discovery opens the same dialog with the saved values.
+
 Empty path boxes keep automatic detection. Game `Data` and the Skyrim saves folder are refused as output. Saved GUI settings live under `%LOCALAPPDATA%\FollowerForge`. FollowerForge does **not** modify MO2 profile/INI files, Vortex deployment data, Skyrim `Data`, or saves.
 
 Do not point FollowerForge at a houseCARL Vortex shim unless you intentionally override the safety gate.

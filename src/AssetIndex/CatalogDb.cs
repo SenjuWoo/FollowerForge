@@ -1,3 +1,4 @@
+using System.Text.Json;
 using FollowerForge.Domain;
 using Microsoft.Data.Sqlite;
 using Serilog;
@@ -358,6 +359,80 @@ public sealed class CatalogDb : IDisposable
         cmd.Parameters.AddWithValue("$n", pluginName);
         return cmd.ExecuteScalar() as string;
     }
+
+    /// <summary>
+    /// Finds the winning TextureSet that carries the texture paths a RaceMenu preset lists in its
+    /// faceTextures block. Used when the preset has no actor.headTexture (RaceMenu 0.5 saves omit
+    /// it for some characters) so the follower can still pin the complexion it was built on.
+    /// A record whose non-empty slots are exactly the requested ones beats a superset; ties go to
+    /// the lowest FormKey so the answer is deterministic.
+    /// </summary>
+    public IndexedRecord? FindTextureSetByFaceTextures(IReadOnlyList<FaceTextureRef> faceTextures)
+    {
+        var wanted = new Dictionary<int, string>();
+        foreach (var texture in faceTextures)
+        {
+            if (texture.Index is < 0 or >= 9 || string.IsNullOrWhiteSpace(texture.Path)) continue;
+            wanted[texture.Index] = NormalizeRelPath(texture.Path);
+        }
+        if (wanted.Count == 0) return null;
+
+        using var cmd = _conn.CreateCommand();
+        cmd.CommandText =
+            "SELECT form_key,type,editor_id,display_name,source_plugin,winning_plugin,masters,flags,source_mod,detail " +
+            "FROM records WHERE type='TextureSet' AND detail IS NOT NULL";
+        var best = default(IndexedRecord);
+        var bestExact = false;
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            var formKey = reader.GetString(0);
+            var detail = reader.GetString(9);
+            List<string?>? slots;
+            try
+            {
+                using var document = JsonDocument.Parse(detail);
+                if (!document.RootElement.TryGetProperty("Slots", out var slotArray)
+                    || slotArray.ValueKind != JsonValueKind.Array)
+                    continue;
+                slots = slotArray.EnumerateArray()
+                    .Select(slot => slot.ValueKind == JsonValueKind.String ? slot.GetString() : null)
+                    .ToList();
+            }
+            catch (JsonException)
+            {
+                continue;
+            }
+
+            var matches = wanted.All(pair =>
+                pair.Key < slots.Count
+                && string.Equals(slots[pair.Key], pair.Value, StringComparison.OrdinalIgnoreCase));
+            if (!matches) continue;
+            var nonEmpty = slots.Count(slot => !string.IsNullOrEmpty(slot));
+            var exact = nonEmpty == wanted.Count;
+            if (best is null || (exact && !bestExact)
+                || (exact == bestExact && string.CompareOrdinal(formKey, best.FormKey) < 0))
+            {
+                best = Read(reader);
+                bestExact = exact;
+            }
+        }
+        return best;
+    }
+
+    private static IndexedRecord Read(SqliteDataReader reader) => new()
+    {
+        FormKey = reader.GetString(0),
+        Type = Enum.Parse<IndexedRecordType>(reader.GetString(1)),
+        EditorId = reader.IsDBNull(2) ? null : reader.GetString(2),
+        DisplayName = reader.IsDBNull(3) ? null : reader.GetString(3),
+        SourcePlugin = reader.GetString(4),
+        WinningPlugin = reader.GetString(5),
+        RequiredMasters = reader.GetString(6).Split(';', StringSplitOptions.RemoveEmptyEntries),
+        MajorFlags = (uint)reader.GetInt64(7),
+        SourceMod = reader.IsDBNull(8) ? null : reader.GetString(8),
+        DetailJson = reader.IsDBNull(9) ? null : reader.GetString(9),
+    };
 
     /// <summary>Looks up a single record by FormKey (any type) for provenance/appearance evaluation.</summary>
     public IndexedRecord? GetRecord(string formKey)

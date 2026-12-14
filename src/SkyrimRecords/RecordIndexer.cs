@@ -163,6 +163,9 @@ public sealed class RecordIndexer(ILogger log)
                 ICombatStyleGetter cs => CombatStyleAnalyzer.Analyze(cs),
                 IRaceGetter race => RaceAnalyzer.Analyze(race),
                 IArmorGetter armor => ArmorAnalyzer.Analyze(armor),
+                // Texture paths let a RaceMenu preset's faceTextures block name its complexion
+                // (FTST) when the preset omitted actor.headTexture.
+                ITextureSetGetter textureSet => TextureSetAnalyzer.Analyze(textureSet),
                 // Voice files are verified on demand (the asset index is built after records).
                 IVoiceTypeGetter vt => VoiceClassifier.Classify(vt),
                 _ => null,

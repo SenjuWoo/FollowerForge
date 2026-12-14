@@ -46,7 +46,7 @@ public sealed class WorkspaceLayoutTests
     {
         var src = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
         var code = File.ReadAllText(Path.Combine(src, "Ui", "WizardWindow.axaml.cs"));
-        foreach (var title in new[] { "Build follower", "Paths…", "MO2 setup…", "Switch manager" })
+        foreach (var title in new[] { "Build follower", "Paths…", "Vortex setup…", "MO2 setup…", "Switch manager" })
             Assert.Contains($"new(\"{title}\"", code, StringComparison.Ordinal);
     }
 
