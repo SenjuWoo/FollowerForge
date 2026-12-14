@@ -9,11 +9,16 @@ correct on any load order, fast, and easy for the next maintainer to continue.
 ## Version
 
 - Current: 4.0.1 (`VERSION.txt`, `src/Directory.Build.props`).
-- Last good release: 4.0.0 (tag `v4.0.0`, commit 6f9c062, released 2026-12-04; zip sha256
+- 4.0.1 release: tag `v4.0.1` at commit 117dff589ac0e0da25e8e5c6b599f1fe175100b3, released
+  2026-12-14; zip sha256 16e1982014fffab7f8475282822e23f8487467213390e09e75d078ebe6f82398
+  (99,996,020 bytes). GitHub release published with zip, .sha256, manifest, packages and receipt;
+  downloaded asset hash matched and its extracted `cli\FollowerForge.Cli.exe doctor --json` exited
+  0 (version 4.0.1, 16 checks, 0 failed). CI and CodeQL green on 117dff5, 0 open alerts.
+- Previous release: 4.0.0 (tag `v4.0.0`, commit 6f9c062, released 2026-12-04; zip sha256
   07f9205e99c3b833e48997bedd0c8680116f06e9a4763eddd9873127de9ad25d). Rollback: tag `v3.9.0`.
-- 4.0.1 release: in progress (see PLAN.md F7; this file is updated after the release).
-- The Nexus mod page has not been updated yet (owner uploads). Text for 4.0.1 is in
-  `docs/nexus/NEXUS-CHANGELOG-4.0.1.txt`; 4.0.0 text stays in `NEXUS-CHANGELOG-4.0.0.txt` and
+- The Nexus mod page has not been updated yet (owner uploads). Upload kit for 4.0.1:
+  `docs/nexus/NEXUS-UPLOAD-CHECKLIST.md`, `NEXUS-RELEASE.md`, `NEXUS-CHANGELOG-4.0.1.txt`,
+  `NEXUS-REPLIES-4.0.1.md`; 4.0.0 text stays in `NEXUS-CHANGELOG-4.0.0.txt` and
   `NEXUS-REPLIES-4.0.0.md`.
 
 ## Build, check, run
@@ -50,9 +55,9 @@ Rows and evidence are in `PLAN.md`; reasons in `DECISIONS.md`; user-facing list 
 
 ## Next action
 
-Release 4.0.1: commit, push, wait for CI on that SHA, check alerts, run
-`Publish-FollowerForge.ps1`, tag `v4.0.1`, publish the GitHub release, verify the shipped zip,
-then record the release facts in STATE/PLAN/Nexus kit. The owner uploads the zip to Nexus.
+Owner: upload `dist\FollowerForge-4.0.1-win-x64.zip` to Nexus with the 4.0.1 changelog text.
+Next session: in-game pass on a follower built with 4.0.1 from a RaceMenu head (check hair
+colours, tint layers, complexion and commentary), or work the Open items below.
 
 ## Open items
 
@@ -87,3 +92,11 @@ then record the release facts in STATE/PLAN/Nexus kit. The owner uploads the zip
 - Alerts on 6f9c062: 0 Dependabot, 0 code scanning, 0 secret scanning.
 - Open Dependabot PRs 22-26 (dated 2026-12-11) bump test and AssetIndex/SkyrimRecords packages;
   not merged in 4.0.1 (kept the release change set to the reported fixes).
+
+## Inbox handled for 4.0.1
+
+- Issue 2 (Crazy Hair): left open; the 4.0.1 hair-tint fix adds to the 4.0.0 SMP repair, still
+  not confirmed in game. Reply draft in `docs/nexus/NEXUS-REPLIES-4.0.1.md`.
+- Dependabot PRs 22-26: still open (not merged).
+- Alerts on 117dff5: 0 Dependabot, 0 code scanning, 0 secret scanning. CI job
+  `xunit suite (latest snapshot)` and CodeQL passed on 117dff5.
