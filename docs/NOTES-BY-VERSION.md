@@ -3,6 +3,17 @@
 Short, user-facing notes for recent versions, moved here from the README. The full history is in
 [`CHANGELOG.txt`](../CHANGELOG.txt).
 
+## Notes in 4.0.1
+
+- **Skin, war paint and tint layers match the preset again.** RaceMenu tint slots now map to her race's own tint masks; the face lighting colour is written the way vanilla NPCs store it
+- **Hair is no longer half as bright as the preset.** The head mesh's hair tint is written at the value the game stores
+- **High Poly Head and other complexions stay on presets that leave out the complexion field.** The preset's face texture paths are matched to the installed texture set. Run `fforge index` once if you use the command line; the window re-indexes itself
+- **Lists toggle on a click.** Spells, perks, weapons, armor, items and the rest no longer need Ctrl to pick a second entry
+- **Vortex setup in Settings.** Choose your Vortex folder, staging folder or Skyrim SE folder when detection cannot find them (for example under `C:\games`)
+- **Reopened followers keep their face, hair colour and tints on rebuild**; Start from a kit starts clean
+- **Mages:** the Combat and Gear pages now say what makes a mage fight with spells — a mage class, a combat style tagged prefers-magic, and spells
+- Rebuild followers you made with 4.0.0 to pick up the appearance fixes
+
 ## Notes in 4.0.0
 
 - **The window, reworked.** Home shows your followers as cards; a slim rail holds nine pages; Settings holds theme, mode, mod manager and paths; a live character card shows what is missing and carries Build

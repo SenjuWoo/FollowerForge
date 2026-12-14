@@ -15,19 +15,29 @@ public sealed class VortexDiscovery(ILogger log)
     public static string DefaultGameRoot => GameRootResolver.DefaultGameRoot;
 
     /// <param name="gameRootOverride">Explicit game root (CLI --game-path); wins over defaults.</param>
-    public EnvironmentSnapshot Discover(string? gameRootOverride = null)
+    /// <param name="selection">
+    /// Manual paths from Settings → Vortex setup (Vortex folder, optional staging folder and game
+    /// root), or null for automatic detection under %APPDATA%\Vortex.
+    /// </param>
+    public EnvironmentSnapshot Discover(string? gameRootOverride = null, VortexUserSelection? selection = null)
     {
         var warnings = new List<string>();
 
-        var vortexGamePath = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Vortex", GameId);
+        var vortexGamePath = ResolveVortexFolder(selection?.VortexFolder);
         if (!Directory.Exists(vortexGamePath))
-            throw new DirectoryNotFoundException($"Vortex game folder not found: {vortexGamePath}");
+            throw new DirectoryNotFoundException(
+                $"Vortex game folder not found: {vortexGamePath}. Choose your Skyrim SE Vortex folder "
+                + "(the one with profiles\\ and mods\\) in Settings → Vortex setup.");
 
-        var stagingPath = Path.Combine(vortexGamePath, "mods");
+        string? configuredStaging = string.IsNullOrWhiteSpace(selection?.StagingFolder)
+            ? null
+            : Path.GetFullPath(selection.StagingFolder.Trim().Trim('"'));
+        var stagingPath = configuredStaging ?? Path.Combine(vortexGamePath, "mods");
+        if (configuredStaging is not null && !Directory.Exists(configuredStaging))
+            warnings.Add($"The staging folder you chose does not exist: {configuredStaging}");
         var profilesPath = Path.Combine(vortexGamePath, "profiles");
 
-        var gameRoot = ResolveGameRoot(gameRootOverride, warnings);
+        var gameRoot = ResolveGameRoot(gameRootOverride ?? selection?.GameRoot, warnings);
         var dataPath = Path.Combine(gameRoot, "Data");
 
         var runtimePluginsTxt = Path.Combine(
@@ -52,8 +62,19 @@ public sealed class VortexDiscovery(ILogger log)
             if (header.StagingPath is not null &&
                 !PathsEqual(header.StagingPath, stagingPath))
             {
-                warnings.Add($"Manifest stagingPath '{header.StagingPath}' differs from '{stagingPath}' — using manifest value.");
-                stagingPath = header.StagingPath;
+                // A staging folder chosen in Vortex setup wins over the deployed manifest; the
+                // automatic value (APPDATA\Vortex\skyrimse\mods) may be wrong for custom setups,
+                // where the manifest records the real one.
+                if (configuredStaging is not null)
+                {
+                    warnings.Add($"Manifest stagingPath '{header.StagingPath}' differs from the staging folder you chose "
+                        + $"({stagingPath}) — using the chosen one.");
+                }
+                else
+                {
+                    warnings.Add($"Manifest stagingPath '{header.StagingPath}' differs from '{stagingPath}' — using manifest value.");
+                    stagingPath = header.StagingPath;
+                }
             }
             if (header.TargetPath is not null && !PathsEqual(header.TargetPath, dataPath))
                 warnings.Add($"Manifest targetPath '{header.TargetPath}' differs from resolved Data path '{dataPath}'.");
@@ -114,17 +135,37 @@ public sealed class VortexDiscovery(ILogger log)
         return guard;
     }
 
+    /// <summary>
+    /// The Vortex Skyrim SE data folder: the chosen folder itself, or its skyrimse subfolder when
+    /// the Vortex root was picked, or %APPDATA%\Vortex\skyrimse when nothing was chosen.
+    /// </summary>
+    private static string ResolveVortexFolder(string? configured)
+    {
+        if (string.IsNullOrWhiteSpace(configured))
+            return Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Vortex", GameId);
+
+        var full = Path.GetFullPath(configured.Trim().Trim('"'));
+        var nested = Path.Combine(full, GameId);
+        if (!string.Equals(Path.GetFileName(Path.TrimEndingDirectorySeparator(full)), GameId,
+                StringComparison.OrdinalIgnoreCase)
+            && Directory.Exists(nested))
+            return nested;
+        return full;
+    }
+
     private string ResolveGameRoot(string? overridePath, List<string> warnings)
     {
         if (overridePath is not null && !GameRootResolver.HasData(overridePath))
-            throw new DirectoryNotFoundException($"--game-path has no Data folder: {overridePath}");
+            throw new DirectoryNotFoundException($"The game folder has no Data folder: {overridePath}");
 
         var found = GameRootResolver.Find(overridePath);
         if (found is not null) return found;
 
         throw new DirectoryNotFoundException(
             "Could not find Skyrim Special Edition on any drive (checked every Steam library). "
-            + "Pass --game-path, or set FFORGE_GAME_PATH to the folder containing SkyrimSE.exe.");
+            + "Choose your Skyrim SE folder in Settings → Vortex setup, pass --game-path, or set "
+            + "FFORGE_GAME_PATH to the folder containing SkyrimSE.exe.");
     }
 
     private static bool PathsEqual(string a, string b) =>

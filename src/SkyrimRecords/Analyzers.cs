@@ -134,3 +134,34 @@ public static class ArmorAnalyzer
             armor.Weight);
     }
 }
+
+/// <summary>
+/// A Skyrim TextureSet's texture slots in record order (0 diffuse, 1 normal, 2 environment mask,
+/// 3 glow/detail, 4 height, 5 environment, 6 multilayer, 7 backlight/specular; slot 8, the decal
+/// block, is not a path so it stays null). Stored so a RaceMenu preset's faceTextures paths can
+/// be matched back to the TXST (FTST) that carries them; paths are lower-cased, backslash-
+/// separated and relative to Data.
+/// </summary>
+public sealed record TextureSetDetail(IReadOnlyList<string?> Slots);
+
+public static class TextureSetAnalyzer
+{
+    public static TextureSetDetail Analyze(ITextureSetGetter set) => new(
+    [
+        Clean(set.Diffuse?.GivenPath),
+        Clean(set.NormalOrGloss?.GivenPath),
+        Clean(set.EnvironmentMaskOrSubsurfaceTint?.GivenPath),
+        Clean(set.GlowOrDetailMap?.GivenPath),
+        Clean(set.Height?.GivenPath),
+        Clean(set.Environment?.GivenPath),
+        Clean(set.Multilayer?.GivenPath),
+        Clean(set.BacklightMaskOrSpecular?.GivenPath),
+        null, // slot 8 is the decal's geometry/colour block on Skyrim TextureSets, not a texture path
+    ]);
+
+    /// <summary>One path, in the form the catalogue and presets both write it.</summary>
+    public static string? Clean(string? path) =>
+        string.IsNullOrWhiteSpace(path)
+            ? null
+            : path.Replace('/', '\\').TrimStart('\\').ToLowerInvariant();
+}

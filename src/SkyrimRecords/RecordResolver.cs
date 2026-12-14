@@ -140,6 +140,34 @@ public sealed class RecordResolver(string gameDataPath, ILogger log) : IDisposab
             ExtraParts: match.ExtraParts.Select(part => part.FormKey.ToString()).ToList());
     }
 
+    /// <summary>
+    /// The NPC-record tint-layer index of each tint mask on a race's gendered HeadData, in the
+    /// order RaceMenu's tint slots use (slot 0 is the skin tone). RaceMenu's preset writes slot
+    /// numbers; the NPC record needs the mask's own index (Nord female skin tone is 24, not 0),
+    /// so the build maps one to the other through the race the follower carries.
+    /// Returns null when the race record or its tint list cannot be read.
+    /// </summary>
+    public IReadOnlyList<ushort>? ResolveRaceTintMaskIndices(
+        string formKeyString, bool female, Func<string, string?>? winningPluginOf = null)
+    {
+        var formKey = FormKey.Factory(formKeyString);
+        var modKey = formKey.ModKey;
+        if (winningPluginOf?.Invoke(formKeyString) is { Length: > 0 } winner
+            && !string.Equals(winner, modKey.FileName.String, StringComparison.OrdinalIgnoreCase))
+            modKey = ModKey.FromFileName(winner);
+        var race = Open(modKey)?.Races.FirstOrDefault(r => r.FormKey == formKey);
+        if (race?.HeadData is not { } headData)
+        {
+            log.Warning("Race {Key} could not be read from {Plugin}; tint layers keep their preset slot numbers",
+                formKeyString, modKey.FileName);
+            return null;
+        }
+        var head = female ? headData.Female : headData.Male;
+        var masks = head?.TintMasks;
+        if (masks is null || masks.Count == 0) return null;
+        return masks.Select(mask => mask.Index ?? 0).ToList();
+    }
+
     private ISkyrimModDisposableGetter? Open(ModKey modKey)
     {
         if (_open.TryGetValue(modKey, out var existing)) return existing;

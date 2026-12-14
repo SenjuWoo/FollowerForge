@@ -507,6 +507,7 @@ public partial class WizardWindow
         if (!RequireSetup("start from a kit")) return;
         var profile = CharacterTemplates.New("", kit, female: true, synthesize: false) with { Name = "", PluginName = "" };
         OpenFollower(profile);
+        _opened = null;
         _openedPath = null;
         OpenSection(WorkspaceSection.IdentityProgression);
         SetStatus($"{kit} kit loaded. " + WizardCopy.NeedsName(CurrentPronouns));

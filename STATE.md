@@ -8,11 +8,13 @@ correct on any load order, fast, and easy for the next maintainer to continue.
 
 ## Version
 
-- Current: 4.0.0 (`VERSION.txt`, `src/Directory.Build.props`).
+- Current: 4.0.1 (`VERSION.txt`, `src/Directory.Build.props`).
 - Last good release: 4.0.0 (tag `v4.0.0`, commit 6f9c062, released 2026-12-04; zip sha256
   07f9205e99c3b833e48997bedd0c8680116f06e9a4763eddd9873127de9ad25d). Rollback: tag `v3.9.0`.
-- Not uploaded to the mod page yet: that upload is the owner's. Text is ready in
-  `docs/nexus/NEXUS-CHANGELOG-4.0.0.txt` and `docs/nexus/NEXUS-REPLIES-4.0.0.md`.
+- 4.0.1 release: in progress (see PLAN.md F7; this file is updated after the release).
+- The Nexus mod page has not been updated yet (owner uploads). Text for 4.0.1 is in
+  `docs/nexus/NEXUS-CHANGELOG-4.0.1.txt`; 4.0.0 text stays in `NEXUS-CHANGELOG-4.0.0.txt` and
+  `NEXUS-REPLIES-4.0.0.md`.
 
 ## Build, check, run
 
@@ -28,34 +30,37 @@ dotnet run --project tools\UiScreenshots -c Release -- tools\UiScreenshots\shots
 Logs: `%LOCALAPPDATA%\FollowerForge\logs` (`ui-*.log`, `fforge-*.log`).
 Health of an install or a dev machine: `fforge doctor --json`.
 
-## Done in 4.0.0
+## Done in 4.0.1
 
 Rows and evidence are in `PLAN.md`; reasons in `DECISIONS.md`; user-facing list in `CHANGELOG.txt`.
 
-- One source tree at the root; CI and Dependabot follow it.
-- Deterministic test suite (publish rename retries; the snapshot-folder test is gone).
-- Places from the base game, map markers, door arrivals and outdoor cells, with categories.
-- Head repair for Faster HDT-SMP exports; hair tint written into the head.
-- Character sheet, conditional and branching lines, 15 more triggers, event commentary script,
-  affinity, journal book.
-- Command line: command table, `--json` envelope, `doctor`, `capabilities`, `schema`,
-  `character`, `lines`, `edid:` references (quests included).
-- Window rebuilt: Home library, navigation rail, Story & lines page, place categories, live
-  character card, settings panel.
-- Reproducible release zip with checksum, manifest, package list and receipt.
+- Tint layers: RaceMenu slot ordinals map through the winning race's tint-mask indices
+  (vampire race included); unmapped slots dropped with `PRESET_TINT_UNMAPPED`; QNAM alpha 0.
+- Hair tint written at twice the HairColor record RGB, clamped at 1.0.
+- Complexions: catalogue index version 3 stores TextureSet slots; `faceTextures` paths match a
+  preset without `headTexture` to the winning TXST (exact set beats superset); FTST pinned and
+  reported as `FACE_HEAD_TEXTURE_FROM_PATHS`.
+- Multi-select pickers use `Multiple,Toggle`; Combat/Gear pages explain mage setup.
+- Settings → Vortex setup (`VortexUserSettings`, `vortex-settings.json`, discovery overrides).
+- Reopen keeps the appearance (`_head` suffix, stand-in face row across rescans, kit clears opened).
+- 921 tests (was 897); full `tools\Verify.ps1` passes with 921/921 and 0 build warnings.
+- Real load order checks: `index --if-stale` rebuilt the catalogue (2,993 plugins, 363,351 records);
+  a built `FF_TintCheck.esp` carried TintLayers 0→24 and 3→28, QNAM A=0 RGB 171,158,150, and
+  HeadTexture `000800:Shard Companion.esp` matched from `faceTextures` paths (no headTexture given).
 
 ## Next action
 
-In-game pass on one follower built with 4.0.0 from a RaceMenu head exported with Faster HDT-SMP
-installed, with commentary and affinity on: check the hair physics, the hair colour, that remarks
-fire, and that a follow-up prompt appears. Record the result in `docs/STATUS.md`.
+Release 4.0.1: commit, push, wait for CI on that SHA, check alerts, run
+`Publish-FollowerForge.ps1`, tag `v4.0.1`, publish the GitHub release, verify the shipped zip,
+then record the release facts in STATE/PLAN/Nexus kit. The owner uploads the zip to Nexus.
 
 ## Open items
 
-- Nothing in 4.0.0 has been seen in game (list in `docs/STATUS.md`, "Not claimed").
+- Nothing in 4.0.0 or 4.0.1 has been seen in game (list in `docs/STATUS.md`, "Not claimed").
 - Old release zips under `dist/`: `prune_backups.py` report first.
 - The profile check before a command-line build uses the catalogue, so an out-of-date catalogue
-  can stop a build of a follower that uses a newly installed mod; `fforge index` fixes it.
+  can stop a build of a follower that uses a newly installed mod (and 4.0.1 CLI builds need
+  `fforge index` once for the new TextureSet details); the window re-indexes itself.
 - `batch` reads profiles before the check, so it does not report misspelt property names.
 - Adding character features to an existing follower moves her dialogue FormIDs (character records
   are allocated first), so say-once lines can repeat once after such a rebuild.
@@ -66,9 +71,11 @@ fire, and that a follow-up prompt appears. Record the result in `docs/STATUS.md`
   player; the cooldown starts even when no line of the topic passed its conditions.
 - Without a catalogue, head-part meshes packed in archives cannot be found, so
   `FACEGEN_SMP_SOURCE_MISSING` can name a base-game part.
-- Still open from user reports: warpaint and overlays on the face, a rendered preview of the
-  follower, localisation of the window. A Fallout 4 port is out of scope.
+- Still open from user reports: overlay textures on the face (tint layers and war paint now map;
+  RaceMenu overlays still do not transfer), a rendered preview of the follower, localisation of
+  the window. A Fallout 4 port is out of scope.
 - Schema descriptions: `fforge schema profile` has no member descriptions yet.
+- Vortex setup: the dialog and re-index path were tested headlessly, not clicked by a person.
 
 ## Inbox handled for 4.0.0
 
@@ -78,3 +85,5 @@ fire, and that a follow-up prompt appears. Record the result in `docs/STATUS.md`
 - Dependabot pull requests 16, 18, 19, 21: closed with the reason (they targeted the frozen
   3.9.0 folder; the live tree already has those versions).
 - Alerts on 6f9c062: 0 Dependabot, 0 code scanning, 0 secret scanning.
+- Open Dependabot PRs 22-26 (dated 2026-12-11) bump test and AssetIndex/SkyrimRecords packages;
+  not merged in 4.0.1 (kept the release change set to the reported fixes).

@@ -13,10 +13,11 @@ namespace FollowerForge.BuildPipeline;
 public sealed class CatalogBuilder(ILogger log)
 {
     /// <summary>
-    /// Bumped whenever the set of indexed record types changes, so an older catalogue is
-    /// rebuilt instead of silently missing the new types. 2 = Ammo added in 3.3.0.
+    /// Bumped whenever the set of indexed record types or their detail changes, so an older
+    /// catalogue is rebuilt instead of silently missing data. 2 = Ammo added in 3.3.0;
+    /// 3 = TextureSet texture paths for complexion matching in 4.0.1.
     /// </summary>
-    internal const string IndexVersion = "2";
+    internal const string IndexVersion = "3";
 
     public static string DefaultDbPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),

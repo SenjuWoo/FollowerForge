@@ -1,0 +1,95 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="FollowerForge.Ui.VortexSetupWindow"
+        Width="760" Height="600" MinWidth="640" MinHeight="520"
+        WindowStartupLocation="CenterOwner"
+        Icon="/Assets/appicon.ico"
+        Title="FollowerForge - Vortex setup"
+        Background="{DynamicResource WindowBrush}">
+  <Window.Styles>
+    <Style Selector="TextBlock.label">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.hint">
+      <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="LineHeight" Value="19"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="TextBox">
+      <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="12,9"/>
+      <Setter Property="MinHeight" Value="38"/>
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Padding" Value="16,10"/>
+      <Setter Property="MinHeight" Value="38"/>
+      <Setter Property="CornerRadius" Value="8"/>
+    </Style>
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource OnStatusBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="Button.primary:pointerover">
+      <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+    </Style>
+    <Style Selector="Button.primary:pressed">
+      <Setter Property="Background" Value="{DynamicResource AccentPressedBrush}"/>
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,*,Auto" Margin="28" RowSpacing="12">
+    <StackPanel Grid.Row="0" Spacing="6">
+      <TextBlock Text="Vortex setup" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
+      <TextBlock Classes="hint"
+                 Text="Point FollowerForge at your Vortex folders when auto-detection cannot find them (for example a game or Vortex data folder on C:\games). Nothing in Vortex, Skyrim, your mods or your saves is changed."/>
+    </StackPanel>
+
+    <StackPanel Grid.Row="1" Spacing="8">
+      <TextBlock Classes="label" Text="Vortex Skyrim SE folder (contains profiles\ and mods\)"/>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox x:Name="VortexPathBox" Grid.Column="0"/>
+        <Button Grid.Column="1" Content="Browse..." Click="OnBrowseVortex"/>
+      </Grid>
+      <TextBlock Classes="hint" Text="Usually %APPDATA%\Vortex\skyrimse. You can also pick the Vortex folder above it."/>
+    </StackPanel>
+
+    <StackPanel Grid.Row="2" Spacing="8">
+      <TextBlock Classes="label" Text="Mod staging folder (optional)"/>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox x:Name="StagingPathBox" Grid.Column="0"/>
+        <Button Grid.Column="1" Content="Browse..." Click="OnBrowseStaging"/>
+      </Grid>
+      <TextBlock Classes="hint" Text="Leave empty to use the staging folder recorded in Vortex's deployment manifest, or the mods folder beside the Vortex data."/>
+    </StackPanel>
+
+    <StackPanel Grid.Row="3" Spacing="8">
+      <TextBlock Classes="label" Text="Skyrim SE game folder (optional)"/>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox x:Name="GamePathBox" Grid.Column="0"/>
+        <Button Grid.Column="1" Content="Browse..." Click="OnBrowseGame"/>
+      </Grid>
+      <TextBlock Classes="hint" Text="The folder holding SkyrimSE.exe and Data\. Leave empty for automatic detection."/>
+    </StackPanel>
+
+    <Border Grid.Row="4" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="14">
+      <TextBlock x:Name="ResolvedSummary" Classes="hint" Text="Choose a folder to inspect the setup."/>
+    </Border>
+
+    <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto">
+      <TextBlock x:Name="ValidationText" TextWrapping="Wrap" Foreground="{DynamicResource TextBrush}"/>
+    </ScrollViewer>
+
+    <Grid Grid.Row="6" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+      <Button Grid.Column="0" Content="Return to automatic detection" Click="OnAutomatic"/>
+      <Button Grid.Column="2" Content="Cancel" Click="OnCancel"/>
+      <Button x:Name="UseButton" Grid.Column="3" Classes="primary"
+              Content="Use these folders and re-index" IsEnabled="False" Click="OnUse"/>
+    </Grid>
+  </Grid>
+</Window>

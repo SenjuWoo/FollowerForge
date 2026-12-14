@@ -1,0 +1,11 @@
+4.0.1
+
+- Fixed skin colour, warpaint and other tint layers falling back to a default: RaceMenu's tint slots are now mapped to her race's own tint masks, so the preset's skin tone, warpaint and cosmetics reach the NPC record. The face lighting colour keeps the skin tone and is written with alpha 0.
+- Fixed hair rendering darker than the preset: the head mesh's hair tint is now written at the brightness the game stores (twice the record value), clamped at white.
+- Fixed High Poly Head and other custom complexions being dropped when a RaceMenu preset left out its complexion field: the build matches the preset's face texture paths to the installed TextureSet and pins it as her face texture set. (The catalogue re-indexes itself in the window; on the command line run `fforge index` once.)
+- Fixed multi-select pickers: spells, perks, weapons, armor, items and the other lists now toggle with a plain click, so choosing a second entry no longer unselects the first.
+- Added Settings -> Vortex setup: choose your Vortex Skyrim SE folder, an optional mod staging folder and an optional Skyrim SE game folder when auto-detection cannot find them (for example a game under C:\games). A failed discovery opens this dialog so you can correct the paths.
+- Fixed reopened followers losing their look on rebuild: the face choice accepts RaceMenu's _head suffix and keeps a stand-in row when the export is no longer in the scanned list; Start from a kit no longer inherits the previously opened follower's settings.
+- The Combat and Gear pages now explain what makes a mage fight with spells: a mage class, a combat style tagged prefers-magic (search "magic"), and spells.
+- Rebuild your followers to pick up the skin, warpaint and hair colour fixes; a plugin already built keeps its old values.
+- Not yet confirmed in game; see the changelog for details.

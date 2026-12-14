@@ -70,7 +70,10 @@ public sealed class EnvironmentDiscovery(ILogger log)
 
         try
         {
-            return new VortexDiscovery(log).Discover(gameRootOverride);
+            var vortexSelection = gameRootOverride is null
+                ? VortexUserSettings.Load(warning: message => log.Warning("{Warning}", message))
+                : null;
+            return new VortexDiscovery(log).Discover(gameRootOverride, vortexSelection);
         }
         catch (Exception ex)
         {
@@ -92,8 +95,9 @@ public sealed class EnvironmentDiscovery(ILogger log)
 
         throw new DirectoryNotFoundException(
             "Could not find a Vortex Skyrim SE deployment or a Mod Organizer 2 instance. "
-            + "Install/deploy Vortex, or set FFORGE_MO2_INSTANCE to your MO2 instance folder "
-            + "(the one with ModOrganizer.ini). Do not point FollowerForge at a houseCARL shim."
+            + "Choose your Vortex folder or Skyrim SE folder in Settings → Vortex setup, install/deploy Vortex, "
+            + "or set FFORGE_MO2_INSTANCE to your MO2 instance folder (the one with ModOrganizer.ini). "
+            + "Do not point FollowerForge at a houseCARL shim."
             + (vortexError is null ? "" : $" Vortex: {vortexError.Message}.")
             + (mo2Error is null ? "" : $" MO2: {mo2Error.Message}."));
     }

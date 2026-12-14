@@ -59,6 +59,24 @@ public sealed class DeselectionTests
     }
 
     /// <summary>
+    /// Every picker that takes several records must toggle with a plain click. With
+    /// SelectionMode="Multiple" alone a click replaces the selection (Ctrl is required to add
+    /// another), so a user selecting a second perk lost the first one.
+    /// </summary>
+    [Fact]
+    public void Multi_select_lists_toggle_with_a_plain_click()
+    {
+        var lists = Xaml.Descendants()
+            .Where(e => e.Name.LocalName == "ListBox" && e.Attribute("SelectionMode") is not null)
+            .ToList();
+
+        Assert.NotEmpty(lists);
+        Assert.Contains(lists, list => list.Attribute("SelectionMode")!.Value.Contains("Multiple"));
+        Assert.All(lists, list =>
+            Assert.Contains("Toggle", list.Attribute("SelectionMode")!.Value, StringComparison.Ordinal));
+    }
+
+    /// <summary>
     /// The column renders as a checkbox, so it MUST stay read-only or say so — a checkbox that
     /// looks clickable and is not is exactly what was reported as "stuck".
     /// </summary>

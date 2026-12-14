@@ -106,8 +106,18 @@ public sealed record AppearanceSpec
     public IReadOnlyList<float> FaceMorphs { get; init; } = [];
     /// <summary>RaceMenu's four NAMA face preset indices. uint.MaxValue means unused.</summary>
     public IReadOnlyList<uint> FacePresets { get; init; } = [];
-    /// <summary>RaceMenu tint-layer metadata paired with the exported FaceTint DDS.</summary>
+    /// <summary>
+    /// RaceMenu tint-layer metadata paired with the exported FaceTint DDS. The index is the
+    /// RaceMenu tint slot (the entry's position in the race's tint-mask list, where 0 is always
+    /// the skin tone); the build turns it into the mask's own TINP index for the NPC record.
+    /// </summary>
     public IReadOnlyList<TintLayerSpec> TintLayers { get; init; } = [];
+    /// <summary>
+    /// Texture paths of the preset's face texture set, each with the slot it came from (0 diffuse,
+    /// 1 normal, …). RaceMenu predates actor.headTexture or omits it for some presets; these paths
+    /// then still name the complexion TextureSet to pin on the NPC record (FTST).
+    /// </summary>
+    public IReadOnlyList<FaceTextureRef> FaceTextures { get; init; } = [];
     /// <summary>RaceMenu hair colour as packed ARGB.</summary>
     public uint? HairColorArgb { get; init; }
     /// <summary>RGBA text like "D0A575FF" — face tint average for the NPC record (QNAM).</summary>
@@ -141,8 +151,11 @@ public sealed record AppearanceSpec
     public int SculptedVertices { get; init; }
 }
 
-/// <summary>One RaceMenu tint layer stored on the NPC record.</summary>
+/// <summary>One RaceMenu tint layer stored on the NPC record; Index is the RaceMenu tint slot.</summary>
 public sealed record TintLayerSpec(ushort Index, uint ArgbColor);
+
+/// <summary>One face texture path from a RaceMenu preset's faceTextures block.</summary>
+public sealed record FaceTextureRef(int Index, string Path);
 
 /// <summary>Combat style choice: reference an existing CSTY or clone it into the output plugin.</summary>
 public sealed record CombatStyleChoice

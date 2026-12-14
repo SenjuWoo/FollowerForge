@@ -152,10 +152,32 @@ public sealed class FollowerBuilder(ILogger log)
 
         var alternateSpawns = ResolveAlternateSpawns(profile, cellSources, report);
 
+        // RaceMenu's tint slots are positions in the race's tint-mask list, not the TINP index the
+        // NPC record stores (Nord female skin tone is 24, not 0). Read the mask list of the race
+        // she will actually carry (vampire form included) so the compiler can map each layer.
+        var tintMaskIndices = resolver.ResolveRaceTintMaskIndices(
+            (vampireRace ?? FormKey.Factory(profile.Race.FormKey)).ToString(),
+            profile.Female,
+            catalog is null ? null : key => catalog.GetRecord(key)?.WinningPlugin);
+        if (tintMaskIndices is not null)
+        {
+            var unmapped = profile.Appearance.TintLayers
+                .Where(tint => tint.Index >= tintMaskIndices.Count)
+                .Select(tint => tint.Index)
+                .Distinct()
+                .OrderBy(index => index)
+                .ToList();
+            if (unmapped.Count > 0)
+                report.Add(ValidationSeverity.Warning, "PRESET_TINT_UNMAPPED",
+                    $"The preset names tint slot(s) {string.Join(", ", unmapped)}, which her race has no "
+                    + "tint mask for; those layers were left out. If the preset was saved on another "
+                    + "race, re-save it with RaceMenu on this race.");
+        }
+
         // Outdoor placements also need the worldspace record itself: the plugin carries it as the
         // parent of the cell, and an empty one would replace the real worldspace's settings.
         var compiled = compiler.Compile(profile, location, cstyToClone, cellSource, voiceTypeEditorId,
-            vampireRace, alternateSpawns, cellSources.ResolveWorldspace);
+            vampireRace, alternateSpawns, cellSources.ResolveWorldspace, tintMaskIndices);
 
         // 2. Write plugin into the package's Data-relative root.
         var pluginRel = profile.PluginName;
@@ -369,6 +391,9 @@ public sealed class FollowerBuilder(ILogger log)
                 TintLayers = appearance.TintLayers.Count > 0
                     ? appearance.TintLayers
                     : parsedAppearance.TintLayers,
+                FaceTextures = appearance.FaceTextures.Count > 0
+                    ? appearance.FaceTextures
+                    : parsedAppearance.FaceTextures,
                 HairColorArgb = appearance.HairColorArgb ?? parsedAppearance.HairColorArgb,
                 SkinToneRgba = appearance.SkinToneRgba ?? parsedAppearance.SkinToneRgba,
                 HeadTextureSet = appearance.HeadTextureSet ?? parsedAppearance.HeadTextureSet,
@@ -378,10 +403,7 @@ public sealed class FollowerBuilder(ILogger log)
             ReportSliderOnlyPreset(appearance, report);
         }
 
-        appearance = appearance with
-        {
-            HeadTextureSet = ResolveHeadTexture(appearance.HeadTextureSet, catalog, report),
-        };
+        appearance = ResolveComplexion(appearance, catalog, report);
 
         // Surfaced on the FINAL appearance, so the warning states what the NPC record will
         // actually carry — whether the gap came from an old preset or from an unresolved ref.
@@ -395,7 +417,10 @@ public sealed class FollowerBuilder(ILogger log)
                 "The appearance carries tint layers but no head texture set (complexion) — her face will "
                 + "use her race's default complexion while the tint carries the preset's colors, so face "
                 + "and body tones can disagree. Re-save the preset with RaceMenu so it records the "
-                + "complexion it was built on, and install that complexion mod.");
+                + "complexion it was built on, and install that complexion mod."
+                + (appearance.FaceTextures.Count > 0
+                    ? $" Its {appearance.FaceTextures.Count} face texture path(s) did not match any installed TextureSet record either."
+                    : ""));
 
         ReportHeadParts(appearance, catalog, report);
 
@@ -658,11 +683,11 @@ public sealed class FollowerBuilder(ILogger log)
     /// <summary>
     /// RaceMenu writes the head texture set as a bare "Plugin.esp|001234" string with no hint of
     /// whether the plugin is light, so the local id can be off by the ESL mask. Confirm the id
-    /// really names a TXST, try the light form, and otherwise drop it — a complexion is worth a
-    /// warning, never a failed build.
+    /// really names a TXST, try the light form, and otherwise return null — a complexion is worth
+    /// a warning, never a failed build.
     /// </summary>
     private static RecordRef? ResolveHeadTexture(
-        RecordRef? candidate, CatalogDb? catalog, ValidationReport report)
+        RecordRef? candidate, CatalogDb? catalog)
     {
         if (candidate is null || catalog is null) return candidate;
         if (catalog.GetRecord(candidate.FormKey)?.Type == IndexedRecordType.TextureSet)
@@ -677,11 +702,43 @@ public sealed class FollowerBuilder(ILogger log)
             if (catalog.GetRecord(light.FormKey)?.Type == IndexedRecordType.TextureSet)
                 return light;
         }
-
-        report.Add(ValidationSeverity.Warning, "FACE_HEAD_TEXTURE_UNRESOLVED",
-            $"The preset's face texture set ({candidate.FormKey}) is not in the active load order. " +
-            "She will use her race's default complexion, which can show as a seam at the neck.");
         return null;
+    }
+
+    /// <summary>
+    /// Resolves the appearance's face texture set (complexion) against the catalogue. The preset's
+    /// own headTexture is checked first; when RaceMenu omitted it (some 0.5 saves do), the preset's
+    /// faceTextures paths are matched to an installed TextureSet instead of falling back to the
+    /// race default. Reports when a named complexion is missing or when a path match was used.
+    /// </summary>
+    internal static AppearanceSpec ResolveComplexion(
+        AppearanceSpec appearance, CatalogDb? catalog, ValidationReport report)
+    {
+        if (catalog is null) return appearance;
+        var headTexture = ResolveHeadTexture(appearance.HeadTextureSet, catalog);
+        if (headTexture is null && appearance.FaceTextures.Count > 0)
+            headTexture = ResolveHeadTextureFromPaths(appearance.FaceTextures, catalog, report);
+        if (headTexture is null && appearance.HeadTextureSet is { } named)
+            report.Add(ValidationSeverity.Warning, "FACE_HEAD_TEXTURE_UNRESOLVED",
+                $"The preset's face texture set ({named.FormKey}) is not in the active load order. "
+                + "She will use her race's default complexion, which can show as a seam at the neck.");
+        return appearance with { HeadTextureSet = headTexture };
+    }
+
+    /// <summary>
+    /// Matches a preset's faceTextures paths to an installed TextureSet record. Used when the
+    /// preset omitted actor.headTexture (RaceMenu 0.5 saves can) so her complexion is still the
+    /// one she was built with instead of the race default.
+    /// </summary>
+    private static RecordRef? ResolveHeadTextureFromPaths(
+        IReadOnlyList<FaceTextureRef> faceTextures, CatalogDb catalog, ValidationReport report)
+    {
+        var match = catalog.FindTextureSetByFaceTextures(faceTextures);
+        if (match is null) return null;
+        report.Add(ValidationSeverity.Info, "FACE_HEAD_TEXTURE_FROM_PATHS",
+            $"The preset did not record a complexion field, so it was matched by its face texture paths: "
+            + $"{match.FormKey} ({match.EditorId ?? "no EditorID"}). Her face texture set is pinned to it.");
+        return new RecordRef(match.FormKey);
     }
 
     private CharGenExport? FindCharGenExport(string name, EnvironmentSnapshot env) =>

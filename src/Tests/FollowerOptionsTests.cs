@@ -160,9 +160,40 @@ public sealed class FollowerOptionsTests
         Assert.False(npc.HairColor.IsNull);
         Assert.Single(result.Mod.Colors);
         var skin = npc.TextureLighting!.Value;
+        Assert.Equal(0, skin.A);
         Assert.Equal(255, skin.R);
         Assert.Equal(251, skin.G);
         Assert.Equal(251, skin.B);
+    }
+
+    /// <summary>
+    /// RaceMenu writes tint slot numbers (positions in the race's tint-mask list); the NPC record
+    /// needs each mask's own index. Nord female skin tone is mask 24, not 0 — writing 0 raw put the
+    /// skin colour on a mask the race lacks and the face rendered with a default tone.
+    /// </summary>
+    [Fact]
+    public void RaceMenuTintSlots_MapThroughTheRacesMaskList_AndOutOfRangeSlotsAreDropped()
+    {
+        ushort[] maskIndices = [24, 25, 30, 31, 32, 33, 34, 35, 36, 37];
+        var result = new FollowerCompiler(Log).Compile(Base("Mapped Tint") with
+        {
+            Appearance = new AppearanceSpec
+            {
+                TintLayers =
+                [
+                    new TintLayerSpec(0, 0xFFF0E0D0),
+                    new TintLayerSpec(9, 0xFF102030),
+                    new TintLayerSpec(10, 0xFF405060),
+                ],
+            },
+        }, location: null, tintMaskIndices: maskIndices);
+        var npc = result.Mod.Npcs.First();
+
+        Assert.Equal(2, npc.TintLayers.Count);
+        Assert.Equal((ushort)24, npc.TintLayers[0].Index!.Value);
+        Assert.Equal((ushort)37, npc.TintLayers[1].Index!.Value);
+        Assert.Equal(0x10, npc.TintLayers[1].Color!.Value.R);
+        Assert.Equal(1f, npc.TintLayers[1].InterpolationValue!.Value, 3);
     }
 
     [Fact]
