@@ -9,7 +9,11 @@ correct on any load order, fast, and easy for the next maintainer to continue.
 ## Version
 
 - Current: 4.0.2 (`VERSION.txt`, `src/Directory.Build.props`).
-- 4.0.2 release: see `PLAN.md` M4 evidence after the release commit.
+- 4.0.2 release: tag `v4.0.2` at commit 53dec5df8542338af4d10596d352b2d891dd249d, released
+  2026-12-14; zip sha256 e91bff5b4253c896ea49ce58dbd7e16c803c1aca1a97f0721fadf88285804276
+  (100,508,775 bytes). GitHub release published with zip, .sha256, manifest, packages and receipt;
+  downloaded asset hash/size matched and its extracted `cli\FollowerForge.Cli.exe doctor --json`
+  exited 0 (version 4.0.2, failed 0). CI and CodeQL green on 53dec5d, 0 open alerts.
 - Previous release: 4.0.1 (tag `v4.0.1`, commit 117dff589ac0e0da25e8e5c6b599f1fe175100b3,
   released 2026-12-14; zip sha256 16e1982014fffab7f8475282822e23f8487467213390e09e75d078ebe6f82398,
   99,996,020 bytes). 4.0.0 (tag `v4.0.0`, commit 6f9c062, released 2026-12-04). Rollback: tag
