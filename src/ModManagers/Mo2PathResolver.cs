@@ -22,6 +22,42 @@ public static class Mo2PathResolver
     }
 
     /// <summary>
+    /// Resolves many plugins at once: the highest-priority enabled mod folder holding each file,
+    /// otherwise game Data. One pass over the mod folders instead of one per plugin.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> ResolvePlugins(
+        EnvironmentSnapshot env, IEnumerable<string> pluginFileNames)
+    {
+        var wanted = new HashSet<string>(pluginFileNames, StringComparer.OrdinalIgnoreCase);
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (env.Manager == ModManagerKind.Mo2)
+        {
+            // Lowest first, so a later (higher-priority) mod overwrites an earlier one.
+            foreach (var (_, dir) in EnumerateModDirsLowestFirst(env))
+            {
+                if (!Directory.Exists(dir)) continue;
+                foreach (var file in Directory.EnumerateFiles(dir, "*.*", SearchOption.TopDirectoryOnly))
+                {
+                    var name = Path.GetFileName(file);
+                    if (wanted.Contains(name) && IsPluginFile(name)) result[name] = file;
+                }
+            }
+        }
+        foreach (var name in wanted)
+        {
+            if (result.ContainsKey(name)) continue;
+            var inData = Path.Combine(env.GameDataPath, name);
+            if (File.Exists(inData)) result[name] = inData;
+        }
+        return result;
+    }
+
+    private static bool IsPluginFile(string name) =>
+        name.EndsWith(".esp", StringComparison.OrdinalIgnoreCase)
+        || name.EndsWith(".esm", StringComparison.OrdinalIgnoreCase)
+        || name.EndsWith(".esl", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
     /// True when the plugin is available to the active manager the same way the game would see it.
     /// Vortex: deployed game Data. MO2: enabled mod folders / overwrite, then game Data.
     /// </summary>

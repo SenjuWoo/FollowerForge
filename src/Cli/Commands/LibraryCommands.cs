@@ -137,7 +137,8 @@ public static class LibraryCommands
         try
         {
             var env = ctx.DiscoverEnvironmentRaw();
-            resolver = new CellSourceResolver(FollowerBuilder.EnsurePluginReadRoot(env, ctx.Log), ctx.Log);
+            resolver = new CellSourceResolver(FollowerBuilder.EnsurePluginReadRoot(env, ctx.Log), ctx.Log,
+                mk => Mo2PathResolver.ResolvePlugin(env, mk.FileName.String));
             worldspaces = resolver.ResolveWorldspace;
         }
         catch (Exception ex)

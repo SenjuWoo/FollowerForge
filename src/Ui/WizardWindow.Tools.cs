@@ -330,7 +330,8 @@ public partial class WizardWindow
             {
                 CellSourceResolver? resolver = env is null
                     ? null
-                    : new CellSourceResolver(FollowerBuilder.EnsurePluginReadRoot(env, Log), Log);
+                    : new CellSourceResolver(FollowerBuilder.EnsurePluginReadRoot(env, Log), Log,
+                        mk => Mo2PathResolver.ResolvePlugin(env, mk.FileName.String));
                 try
                 {
                     return new PluginRepairer(Log).Repair(plugin, outDir, resolver is null ? null : resolver.ResolveWorldspace);

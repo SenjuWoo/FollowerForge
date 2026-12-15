@@ -8,7 +8,8 @@ namespace FollowerForge.SkyrimRecords;
 /// Opens individual source plugins read-only to fetch a specific record getter (e.g. a combat
 /// style to clone). Disposable: keeps the overlays alive until the caller is done reading.
 /// </summary>
-public sealed class RecordResolver(string gameDataPath, ILogger log) : IDisposable
+public sealed class RecordResolver(
+    string gameDataPath, ILogger log, Func<ModKey, string?>? resolvePath = null) : IDisposable
 {
     private readonly Dictionary<ModKey, ISkyrimModDisposableGetter> _open = new();
 
@@ -171,7 +172,7 @@ public sealed class RecordResolver(string gameDataPath, ILogger log) : IDisposab
     private ISkyrimModDisposableGetter? Open(ModKey modKey)
     {
         if (_open.TryGetValue(modKey, out var existing)) return existing;
-        var path = Path.Combine(gameDataPath, modKey.FileName);
+        var path = resolvePath?.Invoke(modKey) ?? Path.Combine(gameDataPath, modKey.FileName);
         if (!File.Exists(path))
         {
             log.Warning("Source plugin not found for resolve: {Path}", path);

@@ -255,6 +255,14 @@
 - Treat FollowerForge NG and NPCMANAGER as read-only references. NPCMANAGER's portrait is a Fallout 4 OpenTK/NiflySharp renderer with a full material/skin pipeline; a Skyrim portrait preview is deferred rather than importing incompatible code.
 - Do not launch SSEEdit or Creation Kit GUI.
 
+## 2026-12-14 - 4.0.2
+
+- Read MO2 plugins from their real mod folder or game Data (the `LoadOrder.Import` factory opens the resolved path) instead of the hardlink view. Mutagen resolves a plugin's `TranslatedString` values from `.strings` files and string archives beside the plugin file; the MO2 view holds only plugins, so every cell name, map-marker name and record display name read back null. Vanilla-only MO2 scan: 0 places before, 1,080 (644 interior, 436 map markers) after; the same resolver is passed to `CellSourceResolver`, `RecordResolver` and `VoiceCoverageScanner`.
+- `LoadOrderBuilder.BuildEntryList` prepends any base-game master present on disk but missing from `loadorder.txt` (the game always loads them), reindexing entries. Guards against profiles/tools that omit implicit masters.
+- `Mo2PathResolver.ResolvePlugins` resolves many plugins in one pass (lowest to highest priority, then Data) and `Mo2DataView.Ensure` uses it, avoiding one mod-folder scan per plugin.
+- `LocationScanner` logs a warning when no base-game masters were read, or when cells exist but no cell or map-marker names could be read (missing string tables).
+- Version 4.0.2: patch release fixing a data-resolution bug in the MO2 read path; no schema or profile changes.
+
 ## 2026-12-14 - 4.0.1
 
 - RaceMenu tint slots are positions in a race's tint-mask list (`t.Index`); NPC `TintLayers` need each mask's own index (Nord female skin tone is 24). Store the slot ordinal in the profile (what RaceMenu writes) and map it at build time through the race the follower actually carries (vampire race included); drop a slot the race has no mask for, with `PRESET_TINT_UNMAPPED`. Profiles from 4.0.0 carry slot numbers, so no migration is needed.

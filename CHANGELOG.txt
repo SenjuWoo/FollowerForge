@@ -1,5 +1,13 @@
 # CHANGELOG — FollowerForge
 
+## [4.0.2] - 2026-12-14 - Mod Organizer 2: vanilla places, names and localized strings
+- **Mod Organizer 2 users get the base game's places back.** 4.0.0 and 4.0.1 read plugins from a hardlink view folder that held only the plugin files, so the game's string tables (the `.strings` archives that hold cell and map-marker names) were not beside them. Every localized name read back empty: no vanilla interiors, no map markers, and with only Skyrim.esm and the DLCs enabled the Places list came up empty. Plugins are now opened from their real mod folder or game Data, where their strings live. A vanilla-only MO2 profile scans 1,080 places (644 interior) instead of 0; a modded profile gets the base game's inns, towns, dungeons and landmarks beside its mod places.
+- **The same fix restores display names in the catalogue and pickers on MO2.** NPC, race, spell and location names were empty for the same reason, so lists fell back to EditorIDs (for example `CombatWarrior1H` instead of `Warrior`). The catalogue re-indexes itself in the window; command-line users run `fforge index` once after updating.
+- **Base-game masters missing from a profile's `loadorder.txt` are still loaded.** The game always loads Skyrim.esm and its DLCs; if a profile or tool leaves them out of `loadorder.txt`, the catalogue, location scan and builds now include them anyway instead of silently missing every vanilla record.
+- **Diagnostics:** the location scan logs a warning when it read no base-game masters or could not read any cell or map-marker names, so the log says which side is wrong.
+- Tests: 921 -> 925.
+- Not checked in game: the fix is verified by tests and against a real Skyrim SE install with a vanilla-only MO2 profile; the reporter's full 555-plugin profile was not available.
+
 ## [4.0.1] - 2026-12-14 - the reported 4.0.0 regressions fixed
 - **Skin colour and tint layers no longer fall back to a default.** RaceMenu writes tint layers by their slot in her race's tint-mask list (slot 0 is the skin tone); the NPC record needs each mask's own index — Nord female skin tone is mask 24, not 0. The build now reads the mask list of the race she will carry (vampire form included) and maps every layer to it. A slot the race has no mask for is left out with a warning that names it. The face lighting colour (QNAM) keeps the preset's skin-tone RGB and is written with alpha 0, as vanilla NPCs carry it.
 - **Hair no longer renders darker than the preset.** The hair tint inside a head mesh holds twice the HairColor record's RGB (vanilla loose heads: 26,28,28 is stored as 52,56,56). The build wrote the preset's bytes once, so every preset's hair came out half as bright. It now writes the doubled value, clamped at 1.0.

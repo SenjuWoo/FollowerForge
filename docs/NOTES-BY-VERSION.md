@@ -3,6 +3,12 @@
 Short, user-facing notes for recent versions, moved here from the README. The full history is in
 [`CHANGELOG.txt`](../CHANGELOG.txt).
 
+## Notes in 4.0.2
+
+- **Mod Organizer 2: the base game's places are back in the list.** Vanilla interiors, map markers, towns, inns and landmarks were missing because the plugin files were read without the game's string tables; with only Skyrim and the DLCs enabled the list came up empty. Rebuild the place library with **Rescan** (the window rebuilds it on the next scan).
+- **Mod Organizer 2: names in the catalogue and pickers are back too.** Races, classes, spells and places show their real names instead of EditorIDs. Run `fforge index` once if you use the command line; the window re-indexes itself.
+- **Base-game masters left out of `loadorder.txt` are loaded anyway**, as the game does.
+
 ## Notes in 4.0.1
 
 - **Skin, war paint and tint layers match the preset again.** RaceMenu tint slots now map to her race's own tint masks; the face lighting colour is written the way vanilla NPCs store it

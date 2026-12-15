@@ -8,18 +8,15 @@ correct on any load order, fast, and easy for the next maintainer to continue.
 
 ## Version
 
-- Current: 4.0.1 (`VERSION.txt`, `src/Directory.Build.props`).
-- 4.0.1 release: tag `v4.0.1` at commit 117dff589ac0e0da25e8e5c6b599f1fe175100b3, released
-  2026-12-14; zip sha256 16e1982014fffab7f8475282822e23f8487467213390e09e75d078ebe6f82398
-  (99,996,020 bytes). GitHub release published with zip, .sha256, manifest, packages and receipt;
-  downloaded asset hash matched and its extracted `cli\FollowerForge.Cli.exe doctor --json` exited
-  0 (version 4.0.1, 16 checks, 0 failed). CI and CodeQL green on 117dff5, 0 open alerts.
-- Previous release: 4.0.0 (tag `v4.0.0`, commit 6f9c062, released 2026-12-04; zip sha256
-  07f9205e99c3b833e48997bedd0c8680116f06e9a4763eddd9873127de9ad25d). Rollback: tag `v3.9.0`.
-- The Nexus mod page has not been updated yet (owner uploads). Upload kit for 4.0.1:
-  `docs/nexus/NEXUS-UPLOAD-CHECKLIST.md`, `NEXUS-RELEASE.md`, `NEXUS-CHANGELOG-4.0.1.txt`,
-  `NEXUS-REPLIES-4.0.1.md`; 4.0.0 text stays in `NEXUS-CHANGELOG-4.0.0.txt` and
-  `NEXUS-REPLIES-4.0.0.md`.
+- Current: 4.0.2 (`VERSION.txt`, `src/Directory.Build.props`).
+- 4.0.2 release: see `PLAN.md` M4 evidence after the release commit.
+- Previous release: 4.0.1 (tag `v4.0.1`, commit 117dff589ac0e0da25e8e5c6b599f1fe175100b3,
+  released 2026-12-14; zip sha256 16e1982014fffab7f8475282822e23f8487467213390e09e75d078ebe6f82398,
+  99,996,020 bytes). 4.0.0 (tag `v4.0.0`, commit 6f9c062, released 2026-12-04). Rollback: tag
+  `v4.0.1`.
+- The Nexus mod page has not been updated yet (owner uploads). Upload kit for 4.0.2:
+  `docs/nexus/NEXUS-UPLOAD-CHECKLIST.md`, `NEXUS-RELEASE.md`, `NEXUS-CHANGELOG-4.0.2.txt`,
+  `NEXUS-REPLIES-4.0.2.md`; 4.0.1 and 4.0.0 text stays in its own files.
 
 ## Build, check, run
 
@@ -35,37 +32,40 @@ dotnet run --project tools\UiScreenshots -c Release -- tools\UiScreenshots\shots
 Logs: `%LOCALAPPDATA%\FollowerForge\logs` (`ui-*.log`, `fforge-*.log`).
 Health of an install or a dev machine: `fforge doctor --json`.
 
-## Done in 4.0.1
+## Done in 4.0.2
 
 Rows and evidence are in `PLAN.md`; reasons in `DECISIONS.md`; user-facing list in `CHANGELOG.txt`.
 
-- Tint layers: RaceMenu slot ordinals map through the winning race's tint-mask indices
-  (vampire race included); unmapped slots dropped with `PRESET_TINT_UNMAPPED`; QNAM alpha 0.
-- Hair tint written at twice the HairColor record RGB, clamped at 1.0.
-- Complexions: catalogue index version 3 stores TextureSet slots; `faceTextures` paths match a
-  preset without `headTexture` to the winning TXST (exact set beats superset); FTST pinned and
-  reported as `FACE_HEAD_TEXTURE_FROM_PATHS`.
-- Multi-select pickers use `Multiple,Toggle`; Combat/Gear pages explain mage setup.
-- Settings → Vortex setup (`VortexUserSettings`, `vortex-settings.json`, discovery overrides).
-- Reopen keeps the appearance (`_head` suffix, stand-in face row across rescans, kit clears opened).
-- 921 tests (was 897); full `tools\Verify.ps1` passes with 921/921 and 0 build warnings.
-- Real load order checks: `index --if-stale` rebuilt the catalogue (2,993 plugins, 363,351 records);
-  a built `FF_TintCheck.esp` carried TintLayers 0→24 and 3→28, QNAM A=0 RGB 171,158,150, and
-  HeadTexture `000800:Shard Companion.esp` matched from `faceTextures` paths (no headTexture given).
+- Root cause of the MO2 "193 places, no vanilla interiors, 0 with vanilla only" report: the
+  hardlink plugin view held no `.strings` files or string archives, so Mutagen returned null for
+  every localized cell and map-marker name; only mod placements survived via catalogue/EditorID
+  names. Fixed by opening plugins from their real mod folder or game Data (`LoadOrder.Import`
+  factory + path resolvers in `CellSourceResolver`, `RecordResolver`, `VoiceCoverageScanner`).
+- Vanilla-only MO2 profile on the real Skyrim SE install: 0 places before -> 1,080 places
+  (644 interior, 436 map markers, The Bannered Mare present) after. Same path restores catalogue
+  and picker display names on MO2.
+- Base-game masters present on disk but missing from `loadorder.txt` are now prepended, as the
+  game loads them. `Mo2PathResolver.ResolvePlugins` resolves all plugins in one pass.
+- `LocationScanner` warns when no base-game masters were read or when no cell/marker names could
+  be read.
+- 925 tests (was 921); full `tools\Verify.ps1` passes with 925/925 and 0 build warnings.
 
 ## Next action
 
-Owner: upload `dist\FollowerForge-4.0.1-win-x64.zip` to Nexus with the 4.0.1 changelog text.
-Next session: in-game pass on a follower built with 4.0.1 from a RaceMenu head (check hair
-colours, tint layers, complexion and commentary), or work the Open items below.
+Owner: upload `dist\FollowerForge-4.0.2-win-x64.zip` to Nexus with the 4.0.2 changelog text and
+reply to the 193-places comment with `docs/nexus/NEXUS-REPLIES-4.0.2.md`.
+Next session: in-game pass on a follower built with 4.0.1/4.0.2 from a RaceMenu head, or work the
+Open items below.
 
 ## Open items
 
-- Nothing in 4.0.0 or 4.0.1 has been seen in game (list in `docs/STATUS.md`, "Not claimed").
+- Nothing in 4.0.0-4.0.2 has been seen in game (list in `docs/STATUS.md`, "Not claimed").
+- MO2 fix verified on a real Skyrim SE install with a synthetic vanilla-only MO2 profile, not the
+  reporter's 555-plugin profile; a mod whose plugin and `Strings` files live in different mod
+  folders would still miss those strings.
 - Old release zips under `dist/`: `prune_backups.py` report first.
 - The profile check before a command-line build uses the catalogue, so an out-of-date catalogue
-  can stop a build of a follower that uses a newly installed mod (and 4.0.1 CLI builds need
-  `fforge index` once for the new TextureSet details); the window re-indexes itself.
+  can stop a build of a follower that uses a newly installed mod; the window re-indexes itself.
 - `batch` reads profiles before the check, so it does not report misspelt property names.
 - Adding character features to an existing follower moves her dialogue FormIDs (character records
   are allocated first), so say-once lines can repeat once after such a rebuild.
@@ -82,21 +82,10 @@ colours, tint layers, complexion and commentary), or work the Open items below.
 - Schema descriptions: `fforge schema profile` has no member descriptions yet.
 - Vortex setup: the dialog and re-index path were tested headlessly, not clicked by a person.
 
-## Inbox handled for 4.0.0
+## Inbox handled for 4.0.2
 
-- Issue 2 (hair): answered with what 4.0.0 changes and what to post if it persists; left open
-  until someone confirms in game.
-- Dependabot pull request 12 (Avalonia 12.2.0): closed by Dependabot once 12.2.1 landed.
-- Dependabot pull requests 16, 18, 19, 21: closed with the reason (they targeted the frozen
-  3.9.0 folder; the live tree already has those versions).
-- Alerts on 6f9c062: 0 Dependabot, 0 code scanning, 0 secret scanning.
-- Open Dependabot PRs 22-26 (dated 2026-12-11) bump test and AssetIndex/SkyrimRecords packages;
-  not merged in 4.0.1 (kept the release change set to the reported fixes).
-
-## Inbox handled for 4.0.1
-
-- Issue 2 (Crazy Hair): left open; the 4.0.1 hair-tint fix adds to the 4.0.0 SMP repair, still
-  not confirmed in game. Reply draft in `docs/nexus/NEXUS-REPLIES-4.0.1.md`.
-- Dependabot PRs 22-26: still open (not merged).
-- Alerts on 117dff5: 0 Dependabot, 0 code scanning, 0 secret scanning. CI job
-  `xunit suite (latest snapshot)` and CodeQL passed on 117dff5.
+- Nexus comment: 193 places out of 555 plugins on MO2, no vanilla interiors, 0 with vanilla only.
+  Reproduced as an MO2 string-resolution bug (view without string tables); fixed; reply draft in
+  `docs/nexus/NEXUS-REPLIES-4.0.2.md`.
+- Issue 2 (Crazy Hair): left open; still awaiting in-game confirmation.
+- Dependabot PRs 22-26: still open (not merged in 4.0.2).

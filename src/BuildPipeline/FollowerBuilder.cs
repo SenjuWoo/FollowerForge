@@ -90,7 +90,8 @@ public sealed class FollowerBuilder(ILogger log)
         // 1. Compile. Resolve the source combat style first when the profile asks to clone it,
         //    keeping the source plugin open until compilation has duplicated the record.
         var compiler = new FollowerCompiler(log);
-        using var resolver = new RecordResolver(pluginReadRoot, log);
+        using var resolver = new RecordResolver(pluginReadRoot, log,
+            mk => Mo2PathResolver.ResolvePlugin(env, mk.FileName.String));
         ICombatStyleGetter? cstyToClone = null;
         if (profile.CombatStyle is { CloneIntoPlugin: true } cs)
         {
@@ -104,7 +105,8 @@ public sealed class FollowerBuilder(ILogger log)
         // Fetch the target cell's own definition so the placement override reproduces its
         // lighting/flags instead of blanking them. Library locations and manual Placement.Cell
         // both need this — previously manual Cell was ignored and cellSource stayed null.
-        using var cellSources = new CellSourceResolver(pluginReadRoot, log);
+        using var cellSources = new CellSourceResolver(pluginReadRoot, log,
+            mk => Mo2PathResolver.ResolvePlugin(env, mk.FileName.String));
         ICellGetter? cellSource = null;
         if (location is not null)
         {

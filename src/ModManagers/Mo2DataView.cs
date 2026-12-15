@@ -43,12 +43,13 @@ public sealed class Mo2DataView(ILogger log)
             }
         }
 
+        var enabled = entries.Where(e => e.Enabled).ToList();
+        var resolved = Mo2PathResolver.ResolvePlugins(env, enabled.Select(e => e.PluginFileName));
         var linked = 0;
         var missing = new List<string>();
-        foreach (var entry in entries.Where(e => e.Enabled))
+        foreach (var entry in enabled)
         {
-            var src = Mo2PathResolver.ResolvePlugin(env, entry.PluginFileName);
-            if (src is null)
+            if (!resolved.TryGetValue(entry.PluginFileName, out var src))
             {
                 missing.Add(entry.PluginFileName);
                 continue;
