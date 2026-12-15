@@ -61,6 +61,24 @@ public sealed class LoadOrderBuilder(ILogger log)
         }
         if (missing.Count > 0)
             log.Warning("{Count} enabled plugins missing from Data/mods: {First}…", missing.Count, missing[0]);
+
+        // The game always loads its base masters, but some profiles and tools leave them out of
+        // loadorder.txt. Without entries for them the catalogue, location scan and builds would
+        // silently miss every vanilla record and place.
+        var absentMasters = PluginLists.ImplicitBaseMasters
+            .Where(m => !entries.Any(e => e.PluginFileName.Equals(m, StringComparison.OrdinalIgnoreCase)))
+            .Where(m => PluginExists(env, m))
+            .ToList();
+        if (absentMasters.Count > 0)
+        {
+            entries = absentMasters
+                .Select(m => new LoadOrderEntry(m, true, 0))
+                .Concat(entries)
+                .Select((entry, index) => entry with { Index = index })
+                .ToList();
+            log.Information("Added {Count} base-game master(s) missing from the profile load order: {Masters}",
+                absentMasters.Count, string.Join(", ", absentMasters));
+        }
         return (entries, missing);
     }
 
@@ -68,19 +86,26 @@ public sealed class LoadOrderBuilder(ILogger log)
     public BuiltLoadOrder Build(EnvironmentSnapshot env)
     {
         var (entries, missing) = BuildEntryList(env);
+        var names = entries.Where(e => e.Enabled).Select(e => e.PluginFileName).ToList();
 
         var pluginDir = env.GameDataPath;
+        Func<string, string>? resolvePath = null;
         if (env.Manager == ModManagerKind.Mo2)
         {
             new Mo2DataView(log).Ensure(env, entries);
             pluginDir = env.PluginDataPath;
+            // Open every plugin from its real mod folder (or game Data), not from the hardlink
+            // view: Mutagen resolves a plugin's localized strings from .strings files and string
+            // archives beside the plugin file, and the view holds neither. Reading from the view
+            // returned null for every TranslatedString (cell and map-marker names), which left
+            // MO2 users with no base-game interiors or map markers at all.
+            var resolved = Mo2PathResolver.ResolvePlugins(env, names);
+            resolvePath = name => resolved.TryGetValue(name, out var real) ? real : Path.Combine(pluginDir, name);
         }
-
-        var names = entries.Where(e => e.Enabled).Select(e => e.PluginFileName).ToList();
 
         log.Information("Importing load order ({Manager}): {Count} enabled plugins from {Dir}…",
             env.ManagerLabel, names.Count, pluginDir);
-        var lo = ImportTolerant(pluginDir, names, log, out var unreadable);
+        var lo = ImportTolerant(pluginDir, names, log, out var unreadable, resolvePath);
         return new BuiltLoadOrder(lo, entries, missing, unreadable);
     }
 
@@ -95,13 +120,16 @@ public sealed class LoadOrderBuilder(ILogger log)
     /// </summary>
     internal static ILoadOrder<IModListing<ISkyrimModGetter>> ImportTolerant(
         string pluginDir, IReadOnlyList<string> pluginFileNames, ILogger log,
-        out IReadOnlyList<UnreadablePlugin> unreadable)
+        out IReadOnlyList<UnreadablePlugin> unreadable, Func<string, string>? resolvePath = null)
     {
+        resolvePath ??= name => Path.Combine(pluginDir, name);
         ILoadOrder<IModListing<ISkyrimModGetter>> Import(IEnumerable<string> names) =>
             LoadOrder.Import<ISkyrimModGetter>(
                 new DirectoryPath(pluginDir),
                 names.Select(name => new LoadOrderListing(ModKey.FromFileName(name), enabled: true)),
-                GameRelease.SkyrimSE);
+                GameRelease.SkyrimSE,
+                modPath => SkyrimMod.CreateFromBinaryOverlay(
+                    resolvePath(modPath.ModKey.FileName.String), SkyrimRelease.SkyrimSE));
 
         try
         {
@@ -120,7 +148,7 @@ public sealed class LoadOrderBuilder(ILogger log)
                 try
                 {
                     using var probe = SkyrimMod.CreateFromBinaryOverlay(
-                        Path.Combine(pluginDir, name), SkyrimRelease.SkyrimSE);
+                        resolvePath(name), SkyrimRelease.SkyrimSE);
                     _ = probe.ModHeader.MasterReferences.Count;
                     readable.Add(name);
                 }

@@ -117,6 +117,10 @@ public sealed class LocationScanner(ILogger log)
             + "and {Count} plugins ({Raw} custom-NPC placements) in {Ms} ms",
             baseMasters, game.Doors.Count, game.Markers.Count, game.Cells.Count, scanned, raw.Count,
             started.ElapsedMilliseconds);
+        if (baseMasters == 0)
+            log.Warning("Location scan read no base-game masters (Skyrim.esm and its DLCs); vanilla interiors and map markers are missing from the library.");
+        else if (game.Cells.Count > 0 && game.Markers.Count == 0 && game.Cells.Values.All(c => string.IsNullOrWhiteSpace(c.Name)))
+            log.Warning("Location scan found no readable cell or map-marker names; the plugin string tables (.strings files or string archives) could not be read.");
         return Aggregate(raw, game, cellNameLookup, pluginSourceMods);
     }
 

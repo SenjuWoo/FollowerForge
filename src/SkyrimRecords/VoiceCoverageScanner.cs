@@ -54,12 +54,13 @@ public sealed class VoiceCoverageScanner(ILogger log)
         if (env.Manager == ModManagerKind.Mo2)
             new Mo2DataView(log).Ensure(env, entries);
         return Scan(env.PluginReadRoot,
-            entries.Where(e => e.Enabled).Select(e => e.PluginFileName), cancel);
+            entries.Where(e => e.Enabled).Select(e => e.PluginFileName), cancel,
+            name => Mo2PathResolver.ResolvePlugin(env, name));
     }
 
     /// <summary>Scans the given plugins and returns coverage per voice type.</summary>
     public VoiceCoverageLibrary Scan(string gameDataPath, IEnumerable<string> pluginFileNames,
-        CancellationToken cancel = default)
+        CancellationToken cancel = default, Func<string, string?>? resolvePath = null)
     {
         // voice FormKey -> plugin -> line count
         var byVoice = new Dictionary<FormKey, Dictionary<string, int>>();
@@ -72,7 +73,7 @@ public sealed class VoiceCoverageScanner(ILogger log)
         foreach (var fileName in pluginFileNames)
         {
             if (cancel.IsCancellationRequested) break;
-            var path = Path.Combine(gameDataPath, fileName);
+            var path = resolvePath?.Invoke(fileName) ?? Path.Combine(gameDataPath, fileName);
             if (!File.Exists(path)) continue;
 
             try

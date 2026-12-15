@@ -37,6 +37,10 @@ cli\FollowerForge.Cli.exe index --mo2-instance "D:\Tools\MO2" --mo2-profile "Mai
 
 An explicit profile must exist and contain `modlist.txt` plus `plugins.txt` or `loadorder.txt`. FollowerForge will not substitute another profile.
 
+## Troubleshooting
+
+If the Places list shows no vanilla interiors or map markers on MO2 (reported against 4.0.1), update to 4.0.2 and click **Rescan** (or run `fforge locations --scan` / `fforge index` on the command line). 4.0.1 read plugins from a hardlink view that held no `.strings` files or string archives, so localized cell and map-marker names read back empty; 4.0.2 opens each plugin from its real mod folder or game Data.
+
 ## Rollback
 
 Reinstall FollowerForge 3.2.6. If desired, remove the 3.2.7 saved selection with the setup window or delete `mo2-settings.json` while FollowerForge is closed. No MO2 or Skyrim rollback is required because FollowerForge does not write to those locations.

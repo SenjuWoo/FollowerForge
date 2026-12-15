@@ -1,22 +1,24 @@
 # What is verified, and what is not
 
-This page holds the detailed status that used to live in the README. It describes the 4.0.1 source
+This page holds the detailed status that used to live in the README. It describes the 4.0.2 source
 tree: the repository root (`src/`, `tools/`, `docs/`) is the one source tree, and
 Git tags are the rollback. The evidence for
 each line is in `PLAN.md` and `CHANGELOG.txt`.
 
 ## Release status
 
-- **4.0.1** follows 4.0.0 (released 2026-12-04) and fixes the regressions reported against it.
-  **4.0.0** followed 3.9.0 (released 2026-11-26) and carries everything it added (Your followers,
-  packs, repair, drafts). The releases page says which version is the latest.
+- **4.0.2** follows 4.0.1 (released 2026-12-14) and fixes the Mod Organizer 2 places report:
+  plugins are read from their real mod folder or game Data, so localized strings resolve again.
+  **4.0.1** followed 4.0.0 (released 2026-12-04), which followed 3.9.0 (released 2026-11-26).
+  The releases page says which version is the latest.
 - The repository is one source tree. There is no snapshot folder to pick; build from the root, or
   check out a tag to go back.
 
 ## Verified in this tree
 
 - The repository root is the single source tree; `tools/Verify.ps1` is the one gate (build, tests, command-line smoke test, docs in step, privacy scan)
-- 921 Release tests pass on the 4.0.1 tree, with 0 build warnings; CI runs the same suite on every push
+- 925 Release tests pass on the 4.0.2 tree, with 0 build warnings; CI runs the same suite on every push
+- MO2 read path: with a vanilla-only MO2 profile (Skyrim.esm and the DLCs) the location library indexes 1,080 places (644 interior, 436 map markers, including The Bannered Mare) instead of 0; `LoadOrderBuilder`, `CellSourceResolver`, `RecordResolver` and `VoiceCoverageScanner` open plugins from their resolved real path; a profile whose `loadorder.txt` omits the base masters still gets them; `Mo2PathResolver.ResolvePlugins` picks the highest-priority mod then Data
 - Tint layers: on a real load order a follower with a preset appearance got TintLayers index 24 for RaceMenu slot 0 and index 28 for slot 3 (read back from the written plugin), and QNAM (TextureLighting) carried the skin tone's RGB with alpha 0
 - Hair tint: the written head mesh stores the preset's HairColor RGB doubled (clamped at 1.0), matching the 2x value measured on loose vanilla heads
 - Complexion fallback: the catalogue now stores every TextureSet's texture paths; a build with no `headTexture` but matching `faceTextures` paths wrote the matched TextureSet (000800:Shard Companion.esp on the test load order) into the NPC's HeadTexture and reported `FACE_HEAD_TEXTURE_FROM_PATHS`; an exact slot set is preferred over a superset
@@ -50,6 +52,7 @@ each line is in `PLAN.md` and `CHANGELOG.txt`.
 
 ## Not claimed
 
+- In-game confirmation of the 4.0.2 MO2 fix beyond the headless vanilla-only MO2 profile run on a real Skyrim SE install; the reporter's 555-plugin profile and MO2 instance were not available, and no one has clicked Rescan in the window on an MO2 install
 - In-game confirmation of any 4.0.1 change: the tint-index mapping, the QNAM alpha, the doubled hair tint, the path-matched complexion, the toggle pickers and the Vortex setup dialog were verified by tests and against written plugin files only
 - That a person has clicked through the Vortex setup dialog or the changed pickers; the windows were built and tested headlessly
 - That the tint index mapping agrees with every custom race: it reads the race's own TintMasks list, and a race with no readable TintMasks keeps the preset's slot numbers with a logged warning
