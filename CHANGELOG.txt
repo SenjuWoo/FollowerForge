@@ -1,5 +1,10 @@
 # CHANGELOG — FollowerForge
 
+## [4.0.3] - 2026-12-18 - runtime library updates
+- **Runtime libraries updated.** System.Drawing.Common 11.0.0 -> 11.0.1 (asset index and record reader) and Microsoft.Data.Sqlite 11.0.0 -> 11.0.1 (the catalogue database), both .NET 11 servicing releases. No behaviour, profile or schema change.
+- Test SDK: Microsoft.NET.Test.Sdk 18.12.0 -> 18.13.0 (tests only; not in the release zip).
+- Not checked in game: this release changes library versions only; the full test suite and the command-line checks pass on it.
+
 ## [4.0.2] - 2026-12-14 - Mod Organizer 2: vanilla places, names and localized strings
 - **Mod Organizer 2 users get the base game's places back.** 4.0.0 and 4.0.1 read plugins from a hardlink view folder that held only the plugin files, so the game's string tables (the `.strings` archives that hold cell and map-marker names) were not beside them. Every localized name read back empty: no vanilla interiors, no map markers, and with only Skyrim.esm and the DLCs enabled the Places list came up empty. Plugins are now opened from their real mod folder or game Data, where their strings live. A vanilla-only MO2 profile scans 1,080 places (644 interior) instead of 0; a modded profile gets the base game's inns, towns, dungeons and landmarks beside its mod places.
 - **The same fix restores display names in the catalogue and pickers on MO2.** NPC, race, spell and location names were empty for the same reason, so lists fell back to EditorIDs (for example `CombatWarrior1H` instead of `Warrior`). The catalogue re-indexes itself in the window; command-line users run `fforge index` once after updating.

@@ -8,7 +8,9 @@ correct on any load order, fast, and easy for the next maintainer to continue.
 
 ## Version
 
-- Current: 4.0.2 (`VERSION.txt`, `src/Directory.Build.props`).
+- Current: 4.0.3 (`VERSION.txt`, `src/Directory.Build.props`): runtime library servicing updates
+  (System.Drawing.Common and Microsoft.Data.Sqlite 11.0.1, Microsoft.NET.Test.Sdk 18.13.0);
+  release evidence below once published.
 - 4.0.2 release: tag `v4.0.2` at commit 53dec5df8542338af4d10596d352b2d891dd249d, released
   2026-12-14; zip sha256 e91bff5b4253c896ea49ce58dbd7e16c803c1aca1a97f0721fadf88285804276
   (100,508,775 bytes). GitHub release published with zip, .sha256, manifest, packages and receipt;
@@ -97,4 +99,5 @@ Open items below.
   Reproduced as an MO2 string-resolution bug (view without string tables); fixed; reply draft in
   `docs/nexus/NEXUS-REPLIES-4.0.2.md`.
 - Issue 2 (Crazy Hair): left open; still awaiting in-game confirmation.
-- Dependabot PRs 22-26: still open (not merged in 4.0.2).
+- Dependabot PRs 22-26: handled for 4.0.3 (2026-12-18): #25, #23, #22 merged; #24 and #26 closed
+  as duplicates of the grouped #25.

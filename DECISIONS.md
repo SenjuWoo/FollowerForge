@@ -255,6 +255,11 @@
 - Treat FollowerForge NG and NPCMANAGER as read-only references. NPCMANAGER's portrait is a Fallout 4 OpenTK/NiflySharp renderer with a full material/skin pipeline; a Skyrim portrait preview is deferred rather than importing incompatible code.
 - Do not launch SSEEdit or Creation Kit GUI.
 
+## 2026-12-18 - 4.0.3
+
+- Merge the Dependabot servicing bumps System.Drawing.Common 11.0.1 (grouped PR #25, which covers AssetIndex and SkyrimRecords; #24 and #26 closed as its duplicates), Microsoft.Data.Sqlite 11.0.1 (#23) and Microsoft.NET.Test.Sdk 18.13.0 (#22, tests only). The two runtime libraries ship inside the self-contained executables, so the release zip changes and gets a patch release.
+- Version 4.0.3: patch release, library versions only; no schema, profile or behaviour change.
+
 ## 2026-12-14 - 4.0.2
 
 - Read MO2 plugins from their real mod folder or game Data (the `LoadOrder.Import` factory opens the resolved path) instead of the hardlink view. Mutagen resolves a plugin's `TranslatedString` values from `.strings` files and string archives beside the plugin file; the MO2 view holds only plugins, so every cell name, map-marker name and record display name read back null. Vanilla-only MO2 scan: 0 places before, 1,080 (644 interior, 436 map markers) after; the same resolver is passed to `CellSourceResolver`, `RecordResolver` and `VoiceCoverageScanner`.
