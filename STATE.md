@@ -54,6 +54,11 @@ Rows and evidence are in `PLAN.md`; reasons in `DECISIONS.md`; user-facing list 
   be read.
 - 925 tests (was 921); full `tools\Verify.ps1` passes with 925/925 and 0 build warnings.
 
+## Since 4.0.2
+
+- 2026-12-18: `AGENTS.md` gained a Lessons rule (read the open lessons first; hand what you learn
+  about another owner's work to that owner). Docs only; the release zip does not change.
+
 ## Next action
 
 Owner: upload `dist\FollowerForge-4.0.2-win-x64.zip` to Nexus with the 4.0.2 changelog text and
