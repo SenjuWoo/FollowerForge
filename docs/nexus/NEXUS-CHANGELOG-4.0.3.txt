@@ -1,0 +1,3 @@
+4.0.3
+
+- Updated the bundled runtime libraries System.Drawing.Common and Microsoft.Data.Sqlite to their 11.0.1 servicing releases. No change to how FollowerForge works; followers, profiles and the catalogue carry over unchanged.

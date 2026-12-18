@@ -3,6 +3,10 @@
 Short, user-facing notes for recent versions, moved here from the README. The full history is in
 [`CHANGELOG.txt`](../CHANGELOG.txt).
 
+## Notes in 4.0.3
+
+- **Library updates only.** System.Drawing.Common and Microsoft.Data.Sqlite move to their 11.0.1 servicing releases. Nothing to redo: followers, profiles and the catalogue carry over unchanged.
+
 ## Notes in 4.0.2
 
 - **Mod Organizer 2: the base game's places are back in the list.** Vanilla interiors, map markers, towns, inns and landmarks were missing because the plugin files were read without the game's string tables; with only Skyrim and the DLCs enabled the list came up empty. Rebuild the place library with **Rescan** (the window rebuilds it on the next scan).
