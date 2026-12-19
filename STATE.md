@@ -9,20 +9,27 @@ correct on any load order, fast, and easy for the next maintainer to continue.
 ## Version
 
 - Current: 4.0.3 (`VERSION.txt`, `src/Directory.Build.props`): runtime library servicing updates
-  (System.Drawing.Common and Microsoft.Data.Sqlite 11.0.1, Microsoft.NET.Test.Sdk 18.13.0);
-  release evidence below once published.
-- 4.0.2 release: tag `v4.0.2` at commit 53dec5df8542338af4d10596d352b2d891dd249d, released
+  (System.Drawing.Common and Microsoft.Data.Sqlite 11.0.1, Microsoft.NET.Test.Sdk 18.13.0).
+- 4.0.3 release: tag `v4.0.3` at commit 3591d138e4b7fc8880e06862467fe5625e79afb0, released
+  2026-12-18; zip sha256 a817b2ff633b2f5f05c284bf574c3c7eca5f1ef42de751f65d37943e5b3a92bc
+  (100,511,382 bytes). GitHub release (Latest) published with zip, .sha256, manifest, packages and
+  receipt (commit 3591d13, uncommittedChanges false, testsRun true); downloaded asset hash/size
+  matched and its extracted `cli\FollowerForge.Cli.exe doctor --json` exited 0 (version 4.0.3,
+  failed 0). Full `tools\Verify.ps1` passed (925/925, 0 warnings); CI and CodeQL green on 3591d13.
+  The package list in the release carries System.Drawing.Common and Microsoft.Data.Sqlite 11.0.1.
+- Previous release: 4.0.2 (tag `v4.0.2` at commit 53dec5df8542338af4d10596d352b2d891dd249d, released
   2026-12-14; zip sha256 e91bff5b4253c896ea49ce58dbd7e16c803c1aca1a97f0721fadf88285804276
   (100,508,775 bytes). GitHub release published with zip, .sha256, manifest, packages and receipt;
   downloaded asset hash/size matched and its extracted `cli\FollowerForge.Cli.exe doctor --json`
   exited 0 (version 4.0.2, failed 0). CI and CodeQL green on 53dec5d, 0 open alerts.
-- Previous release: 4.0.1 (tag `v4.0.1`, commit 117dff589ac0e0da25e8e5c6b599f1fe175100b3,
+- 4.0.1 (tag `v4.0.1`, commit 117dff589ac0e0da25e8e5c6b599f1fe175100b3,
   released 2026-12-14; zip sha256 16e1982014fffab7f8475282822e23f8487467213390e09e75d078ebe6f82398,
   99,996,020 bytes). 4.0.0 (tag `v4.0.0`, commit 6f9c062, released 2026-12-04). Rollback: tag
-  `v4.0.1`.
-- The Nexus mod page has not been updated yet (owner uploads). Upload kit for 4.0.2:
-  `docs/nexus/NEXUS-UPLOAD-CHECKLIST.md`, `NEXUS-RELEASE.md`, `NEXUS-CHANGELOG-4.0.2.txt`,
-  `NEXUS-REPLIES-4.0.2.md`; 4.0.1 and 4.0.0 text stays in its own files.
+  `v4.0.2`.
+- The Nexus mod page has not been updated yet (owner uploads). Upload kit for 4.0.3:
+  `docs/nexus/NEXUS-UPLOAD-CHECKLIST.md`, `NEXUS-RELEASE.md`, `NEXUS-CHANGELOG-4.0.3.txt` (with
+  `NEXUS-CHANGELOG-4.0.2.txt` above it if 4.0.2 was never uploaded), `NEXUS-REPLIES-4.0.2.md`;
+  older text stays in its own files.
 
 ## Build, check, run
 
@@ -63,8 +70,8 @@ Rows and evidence are in `PLAN.md`; reasons in `DECISIONS.md`; user-facing list 
 
 ## Next action
 
-Owner: upload `dist\FollowerForge-4.0.2-win-x64.zip` to Nexus with the 4.0.2 changelog text and
-reply to the 193-places comment with `docs/nexus/NEXUS-REPLIES-4.0.2.md`.
+Owner: upload `dist\FollowerForge-4.0.3-win-x64.zip` to Nexus with the 4.0.2 and 4.0.3 changelog text
+and reply to the 193-places comment with `docs/nexus/NEXUS-REPLIES-4.0.2.md`.
 Next session: in-game pass on a follower built with 4.0.1/4.0.2 from a RaceMenu head, or work the
 Open items below.
 
