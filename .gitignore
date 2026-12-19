@@ -29,3 +29,6 @@ MEMORY/
 
 # agent worktrees and local tool state
 .claude/
+
+# Lesson inbox: findings dropped by other sessions (lesson.py), read and deleted by the maintainer.
+/lesson-inbox/

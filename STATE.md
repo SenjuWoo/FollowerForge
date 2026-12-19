@@ -67,6 +67,10 @@ Rows and evidence are in `PLAN.md`; reasons in `DECISIONS.md`; user-facing list 
 
 - 2026-12-18: `AGENTS.md` gained a Lessons rule (read the open lessons first; hand what you learn
   about another owner's work to that owner). Docs only; the release zip does not change.
+- 2026-12-18: `uabs-companion.json` added (schema 1, id `follower-forge`; the entry is the starter
+  bundle's registry row for this id, unchanged), so lessons for `follower-forge` resolve to this
+  checkout instead of the installed runtime. `lesson-inbox/` is local and gitignored. Not shipped;
+  the release zip does not change.
 
 ## Next action
 
