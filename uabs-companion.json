@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "id": "follower-forge",
+ "entry": {
+  "title": "FollowerForge",
+  "repo": "https://github.com/SenjuWoo/FollowerForge",
+  "install": {
+   "kind": "gui_app",
+   "asset": "FollowerForge-*-win-x64.zip",
+   "entrypoint": "manual extraction"
+  },
+  "update": {
+   "entrypoint": "manual"
+  },
+  "doctor": {
+   "entrypoint": null
+  },
+  "markers": [
+   "FollowerForge.exe"
+  ],
+  "capabilities": {
+   "cli": null,
+   "mcp": false,
+   "skills": [
+    "skyrim-racemenu-followers"
+   ],
+   "gui": true
+  },
+  "requires": [
+   "FaceForge output for the recommended pipeline"
+  ],
+  "platforms": [
+   "windows"
+  ],
+  "notes": "FaceForge -> RaceMenu head export -> FollowerForge; in-game steps stay manual."
+ }
+}
