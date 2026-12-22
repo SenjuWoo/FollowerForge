@@ -43,4 +43,4 @@ dotnet test src/Tests -c Release
 - Comments explain non-obvious reasons. Commit messages are plain, with no attribution trailers.
 - Public text (README, docs, changelog, release notes) carries no personal names, machine paths
   or home folders, and no AI, model or vendor names. `tools/Verify.ps1` scans tracked files for
-  home folders, the current login and machine name, e-mail addresses and credentials.
+  home folders, the current login and machine name, e-mail addresses, AI model names and credentials.

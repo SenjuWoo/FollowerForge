@@ -208,7 +208,7 @@ if (-not $Quick) {
 
 # ---- 5. Privacy ---------------------------------------------------------------------------------
 # Tracked text must not carry a home folder, the login or machine name of whoever runs this, a
-# personal e-mail address or a credential. Patterns are generic; nothing personal is written here.
+# personal e-mail address, an AI model name or a credential. Patterns are generic; nothing personal is written here.
 # Per-version folders, should one ever come back, are reported as a count, not failed. The old
 # ones were removed from the tree; the tag history-version-folders holds them.
 if (-not $Quick) {
@@ -218,6 +218,7 @@ if (-not $Quick) {
     $rules = @(
         @{ name = 'home folder'; args = @('-i', '-E', '-e', '[a-z]:[\\/]+(users|documents and settings)[\\/]+[a-z0-9._ -]*[a-z0-9]') },
         @{ name = 'private key'; args = @('-E', '-e', '-----BEGIN ([A-Z]+ )?PRIVATE KEY-----') },
+        @{ name = 'model name'; args = @('-i', '-E', '-e', '(claude-[a-z]+|gpt|gemini|grok|kimi)-[0-9]') },
         @{ name = 'token'; args = @('-E', '-e', '(ghp|gho|ghu|ghs)_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|AKIA[0-9A-Z]{16}|xox[abpr]-[A-Za-z0-9-]{10,}|sk-[A-Za-z0-9]{32,}') }
     )
     $names = @($env:USERNAME, $env:COMPUTERNAME) | Where-Object { $_ -and $_.Length -ge 4 }
