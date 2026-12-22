@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 4.1.0
-Commit: 24d50951e44b
+Commit: ce34e528b010
 Date: 2026-12-22
 Assessor: owner session; scores from the full gate, a follower made through the CLI on a real load order, and the recorded 4.0.x checks
 Verdict: usable-with-gaps
