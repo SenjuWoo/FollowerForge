@@ -25,18 +25,17 @@ dotnet build src/FollowerForge.slnx -c Release --nologo -v q   # must stay at 0 
 dotnet test src/Tests -c Release
 .\tools\Verify.ps1 -Quick    # while iterating
 .\tools\Verify.ps1           # before a commit you keep; last line is JSON {"failures":[...]}
-.\Build-FollowerForge.ps1    # clean build + tests + CLI boot check
 ```
 
-- Ownership and layout: `WORKSPACE_OWNERSHIP.md`. Plan: `PLAN.md` (task table with evidence).
-  Progress: `STATE.md`. Decisions: `DECISIONS.md`. Changes: `CHANGELOG.txt`. Version:
-  `VERSION.txt` and `src/Directory.Build.props`.
+- Ownership and layout: `WORKSPACE_OWNERSHIP.md`. Open work: `PLAN.md`. Current truth:
+  `STATE.md`. Assessment: `QUALITY.md`. Decisions: `DECISIONS.md`. Changes: `CHANGELOG.txt`.
+  Version: `VERSION.txt` and `src/Directory.Build.props`. File formats: `docs/INTERNALS.md`.
 - One source tree at the root (`src/`). Never add a version folder; Git tags are the rollback.
-  The old per-version folders are in the tag `history-version-folders`.
 - The CLI is table-driven: add a command in `src/Cli/Core/CommandTable.cs` (options, examples,
   exit codes) with its handler under `src/Cli/Commands/`, then regenerate the reference in
   `docs/CLI.md` (`fforge help --markdown`). Help, `capabilities` and `schema` must not load
   Mutagen, SQLite or NiflySharp (`FFORGE_TRACE_ASSEMBLIES=1` lists what loaded).
+- A doc comment on a Domain type is the description `fforge schema` shows: write it for the user.
 - New `RecordRef` fields in the profile need an entry in `ProfileReferenceTypes.Expected`
   (`src/BuildPipeline/ProfileReferenceResolver.cs`); a test fails until they have one.
 - Tests run in-process and table-driven; add a case to a table rather than a test per command.

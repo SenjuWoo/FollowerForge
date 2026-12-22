@@ -7,8 +7,9 @@
 Set-Alias fforge "C:\Tools\FollowerForge\FollowerForge.Cli.exe"
 ```
 
-The same contract is available as data: `fforge capabilities --json` lists every command, option,
-exit code and record type, and `fforge schema profile --json` returns the profile's JSON Schema.
+The same contract is available as data: `fforge capabilities --json` lists every command with its
+usage, the exit codes and the record types (`--full` adds every option and example), and
+`fforge schema profile --json` returns the profile's JSON Schema with what each property does.
 This page is the human version; the reference half is generated from the same command table.
 
 ## Machine mode: `--json`
@@ -114,19 +115,24 @@ Exit codes: 0 (ok), 2 (usage), 4 (missing-prerequisite), 70 (internal).
 
 #### `capabilities`
 
-The whole CLI contract: commands, options, exit codes, record types, profile schema version.
+The CLI contract: commands with their usage, exit codes, record types, profile schema version.
 
 ```
-fforge capabilities
+fforge capabilities [--full]
 ```
+
+| Option | Value | Notes |
+|---|---|---|
+| `--full` |  | Every command's options, examples and exit codes too (about 45 KB). |
 
 - `fforge capabilities --json`
+- `fforge capabilities --full --json`
 
 Exit codes: 0 (ok), 2 (usage), 70 (internal).
 
 #### `schema`
 
-JSON Schema of a file FollowerForge reads or writes, generated from the code.
+JSON Schema of a file FollowerForge reads or writes, with what each property does, generated from the code.
 
 ```
 fforge schema [name]

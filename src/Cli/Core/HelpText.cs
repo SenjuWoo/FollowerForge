@@ -78,7 +78,7 @@ public static class HelpText
         w.WriteLine();
         w.WriteLine("Every command takes --json (one JSON document on stdout) and --pretty (indented JSON).");
         w.WriteLine("Commands that read the game also take --game-path, --mo2-instance and --mo2-profile.");
-        w.WriteLine($"Machine-readable contract: {Program} capabilities --json     Profile schema: {Program} schema profile");
+        w.WriteLine($"Machine-readable contract: {Program} capabilities --full --json     Profile schema: {Program} schema profile");
         w.WriteLine($"Exit codes: {string.Join(", ", ExitCodes.All.Select(e => $"{e.Code} {e.Name}"))}.");
     }
 

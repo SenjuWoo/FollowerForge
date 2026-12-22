@@ -19,7 +19,8 @@ public sealed record LevelScaling
     /// <summary>Multiplier ×1000 as stored by the game (1.0 = match player). Used when scaling.</summary>
     public double PlayerLevelMult { get; init; } = 1.0;
     public short MinLevel { get; init; } = 10;
-    public short MaxLevel { get; init; } = 0; // 0 = no cap
+    /// <summary>0 = no cap.</summary>
+    public short MaxLevel { get; init; } = 0;
     /// <summary>Fixed level when not scaling with the player.</summary>
     public short FixedLevel { get; init; } = 20;
 }
@@ -27,19 +28,21 @@ public sealed record LevelScaling
 /// <summary>AI stats (vanilla value ranges).</summary>
 public sealed record AiValues
 {
-    public byte Aggression { get; init; } = 0;   // 0 unaggressive .. 3 frenzied
-    public byte Confidence { get; init; } = 3;   // 0 cowardly .. 4 foolhardy
-    public byte Assistance { get; init; } = 2;   // 0 helps nobody .. 2 helps friends+allies
-    public byte Morality { get; init; } = 0;     // 0 any crime .. 3 no crime
-    public byte Energy { get; init; } = 50;      // 0..100
+    /// <summary>0 unaggressive .. 3 frenzied.</summary>
+    public byte Aggression { get; init; } = 0;
+    /// <summary>0 cowardly .. 4 foolhardy.</summary>
+    public byte Confidence { get; init; } = 3;
+    /// <summary>0 helps nobody .. 2 helps friends and allies.</summary>
+    public byte Assistance { get; init; } = 2;
+    /// <summary>0 any crime .. 3 no crime.</summary>
+    public byte Morality { get; init; } = 0;
+    /// <summary>0..100.</summary>
+    public byte Energy { get; init; } = 50;
 }
 
-/// <summary>Reference to an existing record in the modpack: "123ABC:Plugin.esp" (Mutagen FormKey string).</summary>
-/// <summary>
-/// A reference to one record. <paramref name="Count"/> is only meaningful for inventory items
-/// (arrows come in stacks); every other list ignores it and leaves it at 1. Defaulted so older
-/// profile JSON without the field still loads.
-/// </summary>
+/// <summary>A reference to one record in the modpack. Count is defaulted so older profile JSON still loads.</summary>
+/// <param name="FormKey">"123ABC:Plugin.esp", or "edid:EditorID" / "edid:EditorID@Plugin.esp".</param>
+/// <param name="Count">Stack size for inventory items and ammo; every other list ignores it.</param>
 public sealed record RecordRef(string FormKey, int Count = 1)
 {
     public override string ToString() => Count > 1 ? $"{FormKey} x{Count}" : FormKey;
@@ -62,6 +65,7 @@ public sealed record PlacementSpec
     /// Interiors leave this null.
     /// </summary>
     public RecordRef? Worldspace { get; init; }
+    /// <summary>Position in game units inside the cell or worldspace; read it from a record or `fforge locations`.</summary>
     public float X { get; init; }
     public float Y { get; init; }
     public float Z { get; init; }
@@ -82,7 +86,9 @@ public sealed record AppearanceSpec
     public string? CharGenExportName { get; init; }
     /// <summary>Explicit CharGen NIF path override (else resolved by export name).</summary>
     public string? CharGenNifPath { get; init; }
+    /// <summary>Explicit face-tint DDS path override.</summary>
     public string? CharGenTintPath { get; init; }
+    /// <summary>RaceMenu preset (.jslot) her tints, head parts and hair colour are read from.</summary>
     public string? JslotPath { get; init; }
     /// <summary>Head part FormKeys used when building without CharGen (vanilla-style face).</summary>
     public IReadOnlyList<RecordRef> HeadParts { get; init; } = [];
@@ -101,6 +107,7 @@ public sealed record AppearanceSpec
     /// rest of the appearance. Kept here rather than re-parsed by a second pass over the file.
     /// </summary>
     public int BodyMorphCount { get; init; }
+    /// <summary>Body weight 0..100.</summary>
     public float Weight { get; init; } = 50f;
     /// <summary>RaceMenu's 19 NAM9 face-morph values. FLT_MAX means unused.</summary>
     public IReadOnlyList<float> FaceMorphs { get; init; } = [];
@@ -171,6 +178,7 @@ public sealed record CombatStyleChoice
 /// </summary>
 public sealed record FollowerProfile
 {
+    /// <summary>The name the player sees.</summary>
     public required string Name { get; init; }
     /// <summary>Output plugin file name, e.g. "FF_Natalie.esp".</summary>
     public required string PluginName { get; init; }
@@ -221,7 +229,9 @@ public sealed record FollowerProfile
     /// The build fails rather than quietly producing a mortal if her race has no vampire form.
     /// </summary>
     public bool IsVampire { get; init; }
+    /// <summary>Only the player can kill her.</summary>
     public bool Protected { get; init; } = true;
+    /// <summary>Nobody can kill her.</summary>
     public bool Essential { get; init; }
     public bool Marriageable { get; init; }
     public required PlacementSpec Placement { get; init; }

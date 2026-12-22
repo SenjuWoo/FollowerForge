@@ -10,6 +10,11 @@
     <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Written by the Domain project, which is built first. -->
+    <EmbeddedResource Include="..\Domain\obj\$(Configuration)\FollowerForge.Domain.xml" LogicalName="FollowerForge.Domain.xml" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>

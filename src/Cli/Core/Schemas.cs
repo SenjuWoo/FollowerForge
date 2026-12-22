@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -12,13 +13,14 @@ namespace FollowerForge.Cli.Core;
 
 /// <summary>
 /// JSON Schemas generated from the compiled types with the serializer options each file is really
-/// written with, so the schema can never disagree with what the code reads and writes.
+/// written with, so the schema can never disagree with what the code reads and writes. The
+/// descriptions are the types' own doc comments (<see cref="DomainDocs"/>).
 /// </summary>
 public static class Schemas
 {
     public static readonly IReadOnlyList<string> Names = ["profile", "location-library", "manifest"];
 
-    public static JsonNode Generate(string name)
+    public static JsonNode Generate(string name, bool describe = true)
     {
         var (type, options, title) = name.ToLowerInvariant() switch
         {
@@ -29,6 +31,8 @@ public static class Schemas
             _ => throw new ArgumentOutOfRangeException(nameof(name), name, "Unknown schema."),
         };
 
+        // A type used in several places (RecordRef, LineContext) is described at the first one only.
+        var described = new HashSet<MemberInfo>();
         // A copy: ProfileIo.Options may already be locked by use, and the exporter needs a resolver.
         var copy = new JsonSerializerOptions(options) { TypeInfoResolver = new DefaultJsonTypeInfoResolver() };
         var schema = copy.GetJsonSchemaAsNode(type, new JsonSchemaExporterOptions
@@ -38,6 +42,7 @@ public static class Schemas
             {
                 // Computed helpers (IsUsable, IsEmpty) are written but never read back.
                 if (context.PropertyInfo is { Set: null } && node is JsonObject obj) obj["readOnly"] = true;
+                if (describe) Describe(context, node, described);
                 return node;
             },
         });
@@ -58,10 +63,27 @@ public static class Schemas
         return schema;
     }
 
-    /// <summary>Short content hash of the profile schema: changes exactly when the profile shape changes.</summary>
-    public static string ProfileSchemaVersion() => Hash(Generate("profile"));
+    private static void Describe(JsonSchemaExporterContext context, JsonNode node, HashSet<MemberInfo> described)
+    {
+        if (node is not JsonObject obj || context.PropertyInfo is not { Set: not null } property) return;
+        if (property.AttributeProvider is not MemberInfo member || !described.Add(member)) return;
+        var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+        var parts = new[]
+        {
+            DomainDocs.ForProperty(member),
+            type.IsEnum ? DomainDocs.ForEnum(type) : null,
+        };
+        var text = string.Join(" ", parts.Where(p => p is not null));
+        if (text.Length > 0) obj["description"] = text;
+    }
 
-    public static string Hash(JsonNode schema) =>
+    /// <summary>
+    /// Short content hash of a schema without its descriptions: changes exactly when the shape
+    /// changes, not when a comment is reworded.
+    /// </summary>
+    public static string Version(string name) => Hash(Generate(name, describe: false));
+
+    private static string Hash(JsonNode schema) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(schema.ToJsonString())))[..12].ToLowerInvariant();
 
     private static JsonSerializerOptions PascalWithEnumNames() => new() { Converters = { new JsonStringEnumConverter() } };

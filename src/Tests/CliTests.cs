@@ -217,6 +217,12 @@ public sealed class CliTests : IDisposable
         Assert.Equal(ExitCodes.All.Count, capabilities.GetProperty("exitCodes").GetArrayLength());
         Assert.Equal(Enum.GetValues<IndexedRecordType>().Length, capabilities.GetProperty("recordTypes").GetArrayLength());
         Assert.Equal(12, capabilities.GetProperty("profileSchemaVersion").GetString()!.Length);
+        // An agent reads the short listing first: it stays small, and --full still carries every option.
+        Assert.InRange(caps.Length, 1, 8 * 1024);
+        var (_, full, fullErr) = Run("capabilities", "--full", "--json");
+        var build = Envelope(full, fullErr, "capabilities").GetProperty("data").GetProperty("commands").EnumerateArray()
+            .Single(c => c.GetProperty("name").GetString() == "build");
+        Assert.Contains(build.GetProperty("options").EnumerateArray(), o => o.GetProperty("name").GetString() == "zip");
     }
 
     [Fact]
@@ -228,6 +234,18 @@ public sealed class CliTests : IDisposable
         var properties = schema.RootElement.GetProperty("properties");
         foreach (var member in ProfileWalker.Members(typeof(FollowerProfile)))
             Assert.True(properties.TryGetProperty(member.JsonName, out _), member.JsonName);
+
+        // What each property does comes from the doc comments: a property's, a record parameter's, an enum's values.
+        string Described(string pointer)
+        {
+            var node = schema.RootElement;
+            foreach (var name in pointer.Split('/'))
+                node = (node.TryGetProperty("items", out var item) ? item : node).GetProperty("properties").GetProperty(name);
+            return node.GetProperty("description").GetString()!;
+        }
+        Assert.Contains("vampire form", Described("IsVampire"));
+        Assert.Contains("edid:EditorID", Described("Race/FormKey"));
+        Assert.Contains("PlayerTopic: A topic the player picks", Described("Dialogue/Lines/Trigger"));
     }
 
     [Fact]

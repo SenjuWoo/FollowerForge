@@ -107,7 +107,7 @@ The release zip carries `cli\FollowerForge.Cli.exe`. Run it with no arguments to
 | Command or option | Purpose |
 | --- | --- |
 | `doctor` | Check the setup and print the log path |
-| `capabilities` | List every command, option, exit code and record type as data |
+| `capabilities` | List every command, exit code and record type as data; `--full` adds every option |
 | `schema profile` | The profile's JSON Schema |
 | `env` | Print the detected environment |
 | `index` | Rebuild the catalogue |
@@ -168,7 +168,6 @@ FollowerForge does not grant redistribution rights for third-party assets. Check
 ## Changelog
 
 - [CHANGELOG.txt](CHANGELOG.txt): the full history
-- [docs/NOTES-BY-VERSION.md](docs/NOTES-BY-VERSION.md): short notes for 3.7.0 to 4.0.0
 - [docs/STATUS.md](docs/STATUS.md): what is verified and what is not
 
 ## Credits

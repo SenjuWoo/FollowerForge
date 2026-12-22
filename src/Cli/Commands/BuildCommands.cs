@@ -102,10 +102,10 @@ public static class BuildCommands
     public static int Batch(CommandContext ctx)
     {
         var profilesPath = ctx.Get("profiles")!;
-        IReadOnlyList<FollowerProfile> profiles;
+        IReadOnlyList<string> files;
         try
         {
-            profiles = BatchBuilder.LoadProfiles(profilesPath);
+            files = BatchBuilder.ProfileFiles(profilesPath);
         }
         catch (FileNotFoundException)
         {
@@ -114,13 +114,20 @@ public static class BuildCommands
                 $"Give a profile JSON file or a folder of them; relative paths start at {Environment.CurrentDirectory}.",
                 "fforge batch --profiles .\\followers");
         }
-        catch (JsonException ex)
+        foreach (var file in files)
         {
-            var issue = ProfileReader.FromJsonException(ex);
-            throw CliException.Usage("profile-invalid", $"A profile in {profilesPath} is not valid: {issue.Message}",
-                issue.Fix, "fforge character validate --file <that profile>.json");
+            try
+            {
+                ProfileIo.Load(file);
+            }
+            catch (JsonException ex)
+            {
+                var issue = ProfileReader.FromJsonException(ex);
+                throw CliException.Usage("profile-invalid", $"{file} is not a valid profile: {issue.Message}",
+                    issue.Fix, $"fforge character validate --file {Quote(file)}");
+            }
         }
-        if (profiles.Count == 0)
+        if (files.Count == 0)
         {
             ctx.Err.WriteLine("No profiles found.");
             return ctx.Fail(ExitCodes.MissingPrerequisite, "no-profiles", $"No profiles found in {profilesPath}.",
@@ -131,11 +138,9 @@ public static class BuildCommands
         try
         {
             // Every profile passes the validation gate before the first one is built, so a batch
-            // never stops halfway through on a profile that could have been rejected up front.
-            var resolved = new List<FollowerProfile>();
-            foreach (var p in profiles)
-                resolved.Add(Profiles.Gate(ctx, JsonSerializer.Serialize(p, ProfileIo.Options), $"Profile '{p.Name}' in {profilesPath}",
-                    catalog, example: "fforge character validate --file <that profile>.json --json").Profile);
+            // never stops halfway through on a profile that could have been rejected up front. The
+            // gate reads the file itself: a misspelt property is gone once the profile is loaded.
+            var resolved = files.Select(file => Profiles.Gate(ctx, File.ReadAllText(file), file, catalog).Profile).ToList();
             var env = ctx.DiscoverEnvironment();
 
             var result = Guarded(ctx, profilesPath, () => new BatchBuilder(ctx.Log).Build(resolved, env, ctx.WorkspaceRoot, catalog));
@@ -271,7 +276,7 @@ internal static class Profiles
     /// the profile with edid: references resolved.
     /// </summary>
     public static (FollowerProfile Profile, IReadOnlyList<ResolvedReference> Resolved) Gate(
-        CommandContext ctx, string json, string source, CatalogDb? catalog, string? example = null)
+        CommandContext ctx, string json, string source, CatalogDb? catalog)
     {
         var report = Lint(ctx, json, catalog, unknownPropertiesFail: false, out _, out _);
         if (report.NeedsCatalogue) throw ctx.MissingCatalogue(ctx.DbPath, $"{source} uses edid: references");
@@ -294,7 +299,7 @@ internal static class Profiles
             throw new CliException(ExitCodes.GateFailed, "validation-failed",
                 $"{source}: {report.Failures.Count} problem(s) found before building; first at {Pointer(first.Path)}: {first.Message}",
                 first.Fix,
-                example ?? $"fforge character validate --file {Quote(source)} --json",
+                $"fforge character validate --file {Quote(source)} --json",
                 new { failures = report.Failures, warnings = report.Warnings });
         }
         foreach (var r in report.Resolved)

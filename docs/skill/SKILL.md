@@ -43,7 +43,7 @@ Archetypes: warrior, archer, mage, rogue, healer, spellsword. The file is comple
 
 ## 5. Edit the JSON
 
-Property names are PascalCase and case-sensitive; `fforge schema profile --json` is the shape.
+Property names are PascalCase and case-sensitive; `fforge schema profile --json` is the shape and says what each property does (30 KB, read it once).
 Name any record by EditorID instead of FormKey: `{"FormKey": "edid:SteelSword"}`, or
 `edid:Name@Plugin.esp` when two plugins share it. For dialogue, read
 `docs/CHARACTER-AUTHORING.md` first; for bulk line edits use

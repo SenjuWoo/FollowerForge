@@ -100,7 +100,7 @@ Run `cli\FollowerForge.Cli.exe` with no arguments to list every command. Every c
 | Command or option | Purpose |
 | --- | --- |
 | `doctor` | Check the setup and print the log path |
-| `capabilities` | List every command, option, exit code and record type as data |
+| `capabilities` | List every command, exit code and record type as data; `--full` adds every option |
 | `schema profile` | The profile's JSON Schema |
 | `env` | Print the detected environment |
 | `index` | Rebuild the catalogue |
@@ -194,6 +194,11 @@ Skyrim, Vortex, Mod Organizer 2, RaceMenu, and related names belong to their own
 ## License
 
 [MIT](LICENSE)
+
+## Notes in 4.1.0
+
+- `fforge schema` explains every property of a follower profile, and `fforge batch` reports misspelt property names
+- `fforge capabilities --json` is short; add `--full` for every option
 
 ## Notes in 4.0.0
 

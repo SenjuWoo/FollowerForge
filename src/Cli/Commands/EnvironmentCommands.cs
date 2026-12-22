@@ -112,7 +112,8 @@ public static class EnvironmentCommands
     public static int Faces(CommandContext ctx)
     {
         var env = ctx.DiscoverEnvironment();
-        var faces = new CharGenDiscovery(ctx.Log).Discover(env)
+        var discovery = new CharGenDiscovery(ctx.Log);
+        var faces = discovery.Discover(env)
             .OrderBy(f => f.IsUsable ? 0 : 1)
             .ThenBy(f => f.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -126,6 +127,13 @@ public static class EnvironmentCommands
             o.WriteLine($"  {(f.IsUsable ? "[ok]  " : "[fail]")} {Text.Trim(f.Name, 34),-34} {verdict}{notes}");
         }
         o.WriteLine($"\n{faces.Count(f => f.IsUsable)} of {faces.Count} exports are usable.");
+        if (faces.Count == 0)
+        {
+            var why = discovery.EmptyCatalogueMessage(env).ReplaceLineEndings(" ")
+                + " Export the head in RaceMenu (Sculpt tab, Export Head), then run this again.";
+            o.WriteLine(why);
+            ctx.Findings.Add(new CliFinding("warning", "no-head-exports", why));
+        }
 
         ctx.Data = new FacesData(faces.Count(f => f.IsUsable), faces.Count, faces);
         return ExitCodes.Ok;

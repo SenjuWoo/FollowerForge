@@ -154,6 +154,6 @@ public sealed class CommandContext
     }
 
     /// <summary>The workspace folder builds stage into, as build and hub always used.</summary>
-    public string WorkspaceRoot => Get("out")
-        ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FollowerForge", "workspace");
+    public string WorkspaceRoot => Get("out") is { Length: > 0 } dir ? Path.GetFullPath(dir)
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FollowerForge", "workspace");
 }

@@ -7,6 +7,10 @@ namespace FollowerForge.Cli.Commands;
 
 public sealed record EnvelopeDoc(IReadOnlyList<string> Fields, string Ok, string Findings, string Error);
 
+/// <summary>One command in the short listing; `help NAME --json` has its options, examples and exit codes.</summary>
+public sealed record CommandSummary(string Name, string Summary, string Usage);
+
+/// <param name="Commands"><see cref="CommandSummary"/> by default, <see cref="CommandDoc"/> with --full.</param>
 public sealed record CapabilitiesData(
     string Program,
     string Executable,
@@ -14,7 +18,8 @@ public sealed record CapabilitiesData(
     EnvelopeDoc Envelope,
     IReadOnlyList<ExitCodeInfo> ExitCodes,
     IReadOnlyList<OptionDoc> GlobalOptions,
-    IReadOnlyList<CommandDoc> Commands,
+    IReadOnlyList<object> Commands,
+    string CommandDetails,
     IReadOnlyList<RecordTypeInfo> RecordTypes,
     string ProfileSchemaVersion,
     IReadOnlyList<string> Schemas,
@@ -64,8 +69,11 @@ public static class MetaCommands
         return ExitCodes.Ok;
     }
 
+    private const string GameOptions = " [--game-path DIR] [--mo2-instance DIR] [--mo2-profile NAME]";
+
     public static int Capabilities(CommandContext ctx)
     {
+        var commands = CommandTable.All.Where(c => !c.Hidden).ToList();
         var data = new CapabilitiesData(
             HelpText.Program,
             "FollowerForge.Cli.exe",
@@ -76,9 +84,13 @@ public static class MetaCommands
                 "null | {code, message, hint, example}"),
             Core.ExitCodes.All,
             ArgParser.Global.Select(o => new OptionDoc(o.Name, o.Value, "none", false, false, o.Description)).ToList(),
-            CommandTable.All.Where(c => !c.Hidden).Select(HelpText.Doc).ToList(),
+            ctx.Has("full")
+                ? commands.Select(HelpText.Doc).ToList<object>()
+                : commands.Select(c => new CommandSummary(c.Name, c.Summary, HelpText.Usage(c)[(HelpText.Program.Length + 1)..].Replace(GameOptions, " [GAME]", StringComparison.Ordinal))).ToList<object>(),
+            "[GAME] = [--game-path DIR] [--mo2-instance DIR] [--mo2-profile NAME], only needed when discovery fails. "
+            + "fforge help NAME --json: one command's options, examples and exit codes. fforge capabilities --full --json: all of them.",
             RecordTypes.All(),
-            Schemas.ProfileSchemaVersion(),
+            Schemas.Version("profile"),
             Schemas.Names,
             "In a profile, any {\"FormKey\": ...} may be \"edid:EditorID\" or \"edid:EditorID@Plugin.esp\"; "
             + "build, batch and character validate resolve it through the catalogue.");
@@ -87,11 +99,11 @@ public static class MetaCommands
         {
             var o = ctx.Out;
             o.WriteLine($"FollowerForge {data.Version} ({data.Program} = {data.Executable})");
-            o.WriteLine($"Commands ({data.Commands.Count}): {string.Join(", ", data.Commands.Select(c => c.Name))}");
+            o.WriteLine($"Commands ({data.Commands.Count}): {string.Join(", ", commands.Select(c => c.Name))}");
             o.WriteLine($"Record types: {string.Join(", ", data.RecordTypes.Select(t => t.Name))}");
             o.WriteLine($"Profile schema version: {data.ProfileSchemaVersion}  (fforge schema profile)");
             o.WriteLine($"Exit codes: {string.Join(", ", data.ExitCodes.Select(e => $"{e.Code} {e.Name}"))}");
-            o.WriteLine("Full machine-readable contract: fforge capabilities --json");
+            o.WriteLine("Full machine-readable contract: fforge capabilities --full --json");
         }
         ctx.Data = data;
         return Core.ExitCodes.Ok;
@@ -107,7 +119,7 @@ public static class MetaCommands
                 WriteIndented = true,
                 Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
             }));
-        ctx.Data = new SchemaData(name, Schemas.Hash(schema), schema);
+        ctx.Data = new SchemaData(name, Schemas.Version(name), schema);
         return Core.ExitCodes.Ok;
     }
 }

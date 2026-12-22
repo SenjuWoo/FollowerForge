@@ -1,5 +1,13 @@
 # CHANGELOG — FollowerForge
 
+## [4.1.0] - 2026-12-22 - a command line that explains the profile
+- **`fforge schema` says what every property does.** Descriptions, value ranges and the meaning of each choice (when a line trigger fires, what each output strategy copies) come from the code itself, so an agent or a script author no longer has to guess or read a separate guide. The profile format is unchanged.
+- **`fforge capabilities --json` is short now** (8 KB instead of 48): each command with its usage. `--full` gives the old listing with every option, example and exit code; `fforge help NAME --json` gives one command. Scripts that read `options` from the listing need `--full`.
+- **`fforge batch` reports misspelt property names** and names the file a problem is in. Before, a typo in a batch profile was dropped without a word.
+- **`fforge faces` says why the list is empty** and how to export a head, instead of returning nothing.
+- Folders in results are full paths in one style, also when `--out` was relative or used forward slashes.
+- Tests: 925 -> 926.
+
 ## [4.0.3] - 2026-12-18 - runtime library updates
 - **Runtime libraries updated.** System.Drawing.Common 11.0.0 -> 11.0.1 (asset index and record reader) and Microsoft.Data.Sqlite 11.0.0 -> 11.0.1 (the catalogue database), both .NET 11 servicing releases. No behaviour, profile or schema change.
 - Test SDK: Microsoft.NET.Test.Sdk 18.12.0 -> 18.13.0 (tests only; not in the release zip).

@@ -106,6 +106,19 @@ public sealed class CliInputTests : IDisposable
     }
 
     [Fact]
+    public void Batch_ReportsAMisspeltProperty_AndNamesTheFile()
+    {
+        // The typo only exists in the file: it is gone from a profile that was loaded and written back.
+        var file = Write("typo-and-escaping-plugin");
+        var (code, stdout, stderr) = CliTests.Run("batch", "--profiles", Path.GetDirectoryName(file)!, "--db", _db, "--json");
+        Assert.Equal(6, code);
+        var root = CliTests.Envelope(stdout, stderr, "batch");
+        Assert.Contains(root.GetProperty("findings").EnumerateArray(),
+            f => f.GetProperty("code").GetString() == "unknown-property" && f.GetProperty("subject").GetString() == "/Nmae");
+        Assert.Contains(Path.GetFileName(file), root.GetProperty("error").GetProperty("example").GetString());
+    }
+
+    [Fact]
     public void Build_OnlyWarnsAboutUnknownProperties_AndPrintsTheGateOnStderr()
     {
         var file = Write("typo-and-escaping-plugin");

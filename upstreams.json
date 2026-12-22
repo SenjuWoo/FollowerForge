@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "owner": "follower-forge",
+  "upstreams": [
+    {
+      "id": "dotnet-sdk",
+      "kind": "manual",
+      "source": ".NET 10 SDK",
+      "tested": "10.0",
+      "adopt": "src/Directory.Build.props",
+      "note": "Long-term release, supported until November 2028; the runtime ships in the zip."
+    },
+    {
+      "id": "mutagen",
+      "kind": "manual",
+      "source": "Mutagen.Bethesda.Skyrim (NuGet)",
+      "tested": "0.54.4",
+      "adopt": "src/SkyrimRecords/FollowerForge.SkyrimRecords.csproj",
+      "note": "Reads and writes plugins. Dependabot proposes updates; the byte-identical build tests decide."
+    },
+    {
+      "id": "niflysharp",
+      "kind": "manual",
+      "source": "niflysharp (NuGet)",
+      "tested": "2.0.4",
+      "adopt": "src/FaceGen/FollowerForge.FaceGen.csproj",
+      "note": "Head meshes; ships the native niflycpp.dll."
+    },
+    {
+      "id": "avalonia",
+      "kind": "manual",
+      "source": "Avalonia (NuGet)",
+      "tested": "12.2.1",
+      "adopt": "src/Ui/FollowerForge.Ui.csproj",
+      "note": "The window. Review it with tools/UiScreenshots after an update."
+    },
+    {
+      "id": "racemenu",
+      "kind": "manual",
+      "source": "RaceMenu (Nexus Mods, Skyrim SE)",
+      "tested": "unpinned",
+      "adopt": "docs/INTERNALS.md",
+      "note": "Preset and head-export formats."
+    },
+    {
+      "id": "xvasynth",
+      "kind": "manual",
+      "source": "xVASynth (Steam)",
+      "tested": "unpinned",
+      "adopt": "src/BuildPipeline",
+      "note": "Optional: speaks custom lines."
+    }
+  ]
+}

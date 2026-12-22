@@ -79,13 +79,16 @@ public sealed class BatchBuilder(ILogger log)
         return new BatchResult(items);
     }
 
+    public static IReadOnlyList<FollowerProfile> LoadProfiles(string pathOrDir) =>
+        ProfileFiles(pathOrDir).Select(ProfileIo.Load).ToList();
+
     /// <summary>
-    /// Loads every *.json profile in a file or directory, plus the rebuild profile of every built
+    /// Every *.json profile in a file or directory, plus the rebuild profile of every built
     /// follower found in it — so a builds folder can be handed over as it is.
     /// </summary>
-    public static IReadOnlyList<FollowerProfile> LoadProfiles(string pathOrDir)
+    public static IReadOnlyList<string> ProfileFiles(string pathOrDir)
     {
-        if (File.Exists(pathOrDir)) return [ProfileIo.Load(pathOrDir)];
+        if (File.Exists(pathOrDir)) return [pathOrDir];
         if (Directory.Exists(pathOrDir))
         {
             var loose = Directory.EnumerateFiles(pathOrDir, "*.json", SearchOption.TopDirectoryOnly)
@@ -96,10 +99,8 @@ public sealed class BatchBuilder(ILogger log)
                 .OrderBy(p => p, StringComparer.Ordinal);
             return loose.Concat(built)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Select(ProfileIo.Load)
                 .ToList();
         }
         throw new FileNotFoundException($"No profile file or directory at {pathOrDir}");
     }
-
 }

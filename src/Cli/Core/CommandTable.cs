@@ -64,14 +64,15 @@ public static class CommandTable
         new()
         {
             Name = "capabilities", Area = "Start here", Handler = MetaCommands.Capabilities,
-            Summary = "The whole CLI contract: commands, options, exit codes, record types, profile schema version.",
-            Examples = ["fforge capabilities --json"],
+            Summary = "The CLI contract: commands with their usage, exit codes, record types, profile schema version.",
+            Options = [OptionSpec.Flag("full", "Every command's options, examples and exit codes too (about 45 KB).")],
+            Examples = ["fforge capabilities --json", "fforge capabilities --full --json"],
             ExitCodes = [Ok],
         },
         new()
         {
             Name = "schema", Area = "Start here", Handler = MetaCommands.Schema,
-            Summary = "JSON Schema of a file FollowerForge reads or writes, generated from the code.",
+            Summary = "JSON Schema of a file FollowerForge reads or writes, with what each property does, generated from the code.",
             Positionals = [new PositionalSpec("name", "Which file.", Schemas.Names)],
             Examples = ["fforge schema profile", "fforge schema manifest --json"],
             ExitCodes = [Ok],
