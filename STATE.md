@@ -1,9 +1,7 @@
 # FollowerForge state
 
-- **In the tree:** 4.1.0, not released: `fforge schema` descriptions, a short `capabilities`, `batch` typo
-  reports. The plugins it writes are the same as in 4.0.3.
-- **Released:** 4.0.3, tag `v4.0.3` (3591d138), GitHub Latest, 2026-12-18; zip SHA-256
-  `a817b2ff633b2f5f05c284bf574c3c7eca5f1ef42de751f65d37943e5b3a92bc`, 100,511,382 bytes. Rollback: `v4.0.2`.
+- **In the tree:** 4.1.1 (release candidate): Mutagen 0.55.0, Avalonia 12.2.2, combat topics in the Detection category.
+- **Released:** 4.1.0, tag `v4.1.0`, GitHub Latest, 2026-12-22. Rollback: `v4.0.3`.
 - **Nexus:** not updated for 4.x by any record here; the owner uploads (`docs/nexus/NEXUS-RELEASE.md`).
 - **Not proven in game:** nothing since 4.0.0 (`docs/STATUS.md`, "Not claimed").
 

@@ -52,7 +52,8 @@ public sealed class LegacyProfileBaselineTests
                 { "Text": "Ugh!", "Trigger": "Hurt" }
               ] } }
             """,
-            "05151EA20FE0E750CFA9394C03344BD073E16154FA0E1A42A26C3C3714CA4BDA"
+            // 4.1.1: one byte differs from 4.1.0, the EnteringCombat topic's category (Combat -> Detection).
+            "7813901FECED0F4BDC1D37EB529F226D480A4290B04FEEC071549B4DA0074ACB"
         },
         {
             "evolution",

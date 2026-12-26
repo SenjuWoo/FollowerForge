@@ -195,6 +195,10 @@ Skyrim, Vortex, Mod Organizer 2, RaceMenu, and related names belong to their own
 
 [MIT](LICENSE)
 
+## Notes in 4.1.1
+
+- Entering-combat and leaving-combat lines are stored under the category Skyrim uses for them; lines in followers you already built keep working
+
 ## Notes in 4.1.0
 
 - `fforge schema` explains every property of a follower profile, and `fforge batch` reports misspelt property names

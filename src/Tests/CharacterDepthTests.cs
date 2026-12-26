@@ -96,6 +96,29 @@ public sealed class CharacterDepthTests : IDisposable
         { DialogueTrigger.PlayerInIronSights, "PIRN", DialogTopic.CategoryEnum.Misc, DialogTopic.SubtypeEnum.PlayerInIronSights },
     };
 
+    /// <summary>Every trigger, against the DATA category Skyrim.esm stores for its code.</summary>
+    [Theory]
+    [InlineData(DialogueTrigger.EnteringCombat, 5, 59, "NOTC")]
+    [InlineData(DialogueTrigger.LeavingCombat, 5, 61, "COTN")]
+    [InlineData(DialogueTrigger.Hurt, 3, 29, "HIT_")]
+    [InlineData(DialogueTrigger.Taunt, 3, 36, "TAUT")]
+    [InlineData(DialogueTrigger.Hello, 7, 79, "HELO")]
+    public void Dialogue_Trigger_WritesTheBytesSkyrimEsmStores(DialogueTrigger trigger, byte category, ushort number,
+        string code)
+    {
+        var result = Compile(Base() with
+        {
+            Dialogue = new DialogueSpec { Lines = [new DialogueLine { Text = "Line.", Trigger = trigger }] },
+        });
+        var topic = Assert.Single(Reopen(result).DialogTopics);
+        Assert.Equal(category, (byte)DialogTopic.CategoryFromSubtype(topic.Subtype)!.Value);
+
+        // DATA: flags, category, subtype number. SNAM: the code.
+        byte[] data = [(byte)topic.TopicFlags, category, (byte)number, (byte)(number >> 8)];
+        byte[] expected = [.. "DATA"u8, 4, 0, .. data, .. "SNAM"u8, 4, 0, .. System.Text.Encoding.ASCII.GetBytes(code)];
+        Assert.True(File.ReadAllBytes(Write(result, "bytes")).AsSpan().IndexOf(expected) >= 0, $"{trigger}: DATA/SNAM bytes not found");
+    }
+
     [Theory]
     [MemberData(nameof(NewSubtypes))]
     public void Dialogue_NewTrigger_WritesTheCodeAndEnumPairTheCkWrites(DialogueTrigger trigger, string code,
@@ -108,9 +131,10 @@ public sealed class CharacterDepthTests : IDisposable
         }));
 
         var topic = Assert.Single(mod.DialogTopics);
-        Assert.Equal(code, topic.SubtypeName.Type);
+        // Reading the file back takes the subtype from the four-character code alone.
         Assert.Equal(subtype, topic.Subtype);
-        Assert.Equal(category, topic.Category);
+        Assert.Equal(subtype, DialogTopic.SubtypeFromMarker(new RecordType(code)));
+        Assert.Equal(category, DialogTopic.CategoryFromSubtype(topic.Subtype));
         Assert.Equal(code, DialogueCompiler.SubtypeCode(trigger));
         // Unprompted lines need no branch: only a player topic is put in the menu.
         Assert.Empty(mod.DialogBranches);
@@ -298,7 +322,7 @@ public sealed class CharacterDepthTests : IDisposable
         var caveBranch = branches[cave.Branch.FormKey];
         Assert.False(caveBranch.Flags?.HasFlag(DialogBranch.Flag.TopLevel) ?? false);
         Assert.Equal(cave.FormKey, caveBranch.StartingTopic.FormKey);
-        var hello = mod.DialogTopics.Single(t => t.SubtypeName.Type == "HELO").Responses.Single();
+        var hello = mod.DialogTopics.Single(t => t.Subtype == DialogTopic.SubtypeEnum.Hello).Responses.Single();
         Assert.Equal([cave.FormKey], hello.LinkTo.Select(l => l.FormKey));
 
         var report = new ValidationReport();
@@ -409,8 +433,7 @@ public sealed class CharacterDepthTests : IDisposable
 
         foreach (var topic in new[] { combat, entered })
         {
-            Assert.Equal("CUST", topic.SubtypeName.Type);
-            Assert.Equal(DialogTopic.CategoryEnum.Topic, topic.Category);
+            Assert.Equal(DialogTopic.SubtypeEnum.Custom, topic.Subtype);
             Assert.Null(topic.Name?.String);
             var branch = mod.DialogBranches.Single(b => b.FormKey == topic.Branch.FormKey);
             Assert.False(branch.Flags?.HasFlag(DialogBranch.Flag.TopLevel) ?? false);
@@ -628,10 +651,11 @@ public sealed class CharacterDepthSkyrimFactsTests(ITestOutputHelper output)
         }
 
         using var mod = SkyrimMod.CreateFromBinaryOverlay(esm, VanillaForms.Release);
-        var codes = mod.DialogTopics.Select(t => t.SubtypeName.Type).ToHashSet(StringComparer.Ordinal);
+        var subtypes = mod.DialogTopics.Select(t => t.Subtype).ToHashSet();
         var added = Enum.GetValues<DialogueTrigger>().Where(t => t >= DialogueTrigger.Flee).ToList();
         foreach (var code in added.Select(DialogueCompiler.SubtypeCode))
-            Assert.True(codes.Contains(code), $"Skyrim.esm has no DIAL with subtype code {code}");
+            Assert.True(DialogTopic.SubtypeFromMarker(new RecordType(code)) is { } subtype && subtypes.Contains(subtype),
+                $"Skyrim.esm has no DIAL with subtype code {code}");
 
         var byKey = new Dictionary<FormKey, string?>
         {

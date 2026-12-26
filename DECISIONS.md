@@ -255,6 +255,11 @@
 - Treat FollowerForge NG and NPCMANAGER as read-only references. NPCMANAGER's portrait is a Fallout 4 OpenTK/NiflySharp renderer with a full material/skin pipeline; a Skyrim portrait preview is deferred rather than importing incompatible code.
 - Do not launch SSEEdit or Creation Kit GUI.
 
+## 2026-12-25 - 4.1.1
+
+- Mutagen 0.55.0 replaces Dependabot #28. `DialogTopic.Category` and `SubtypeName` are gone: Mutagen writes both from `Subtype` (its own table). `DialogueCompiler.Shape` keeps the code for each trigger, and the tests hold Mutagen's table to it.
+- NOTC and COTN change category from Combat to Detection. Counted in Skyrim.esm: 26 NOTC and 14 COTN topics, all category 5. The `dialogue` baseline hash changed by that one byte (offset 2417, 3 -> 5); the other three baselines are unchanged.
+
 ## 2026-12-18 - 4.0.3
 
 - Merge the Dependabot servicing bumps System.Drawing.Common 11.0.1 (grouped PR #25, which covers AssetIndex and SkyrimRecords; #24 and #26 closed as its duplicates), Microsoft.Data.Sqlite 11.0.1 (#23) and Microsoft.NET.Test.Sdk 18.13.0 (#22, tests only). The two runtime libraries ship inside the self-contained executables, so the release zip changes and gets a patch release.

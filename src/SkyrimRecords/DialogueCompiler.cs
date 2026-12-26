@@ -125,7 +125,7 @@ public sealed class DialogueCompiler(ILogger log)
             mod.DialogTopics.Add(topic);
             topic.Quest.SetTo(quest.FormKey);
             topic.Priority = 50;
-            (topic.Category, topic.Subtype, topic.SubtypeName) = Shape(trigger);
+            topic.Subtype = Shape(trigger).Subtype;
             if (trigger == DialogueTrigger.PlayerTopic)
             {
                 topic.Name = prompt;
@@ -270,9 +270,7 @@ public sealed class DialogueCompiler(ILogger log)
                 EditorID = topicEditorId,
                 FormVersion = 44,
                 Priority = 50,
-                Category = DialogTopic.CategoryEnum.Topic,
                 Subtype = DialogTopic.SubtypeEnum.Custom,
-                SubtypeName = RecordTypes.CUST,
             };
             topic.Quest.SetTo(quest.FormKey);
             topic.Branch.SetTo(branch.FormKey);
@@ -564,48 +562,48 @@ public sealed class DialogueCompiler(ILogger log)
     }
 
     /// <summary>
-    /// Category/subtype pair for a trigger. Both are stored and the game reads the four-character
-    /// code, so each pair below was read off WORKING plugins rather than derived from Mutagen's
-    /// enum — Skyrim.esm and the DLC masters carry stale subtype numbers (shifted by six) for most
+    /// Subtype and four-character code for a trigger. The game reads the code; Mutagen writes it and
+    /// the category from the subtype, and the tests hold its table to the codes below, which were
+    /// read off WORKING plugins — Skyrim.esm and the DLC masters carry stale subtype numbers (shifted by six) for most
     /// of their topics. Hello/HELO, Goodbye/GBYE, Idle/IDLE and Custom/CUST are confirmed by Laci
     /// Living Doll; the combat set by ColdSun's Visions - Karla Raven. The 4.0.0 additions were
     /// confirmed across every CK-authored plugin installed (e.g. FLEE/Flee in 22 plugins, OBCO/
     /// ObserveCombat in 12, PIRN/PlayerInIronSights in 6), see docs/DIALOGUE-SUBTYPES.md.
     /// </summary>
-    private static (DialogTopic.CategoryEnum, DialogTopic.SubtypeEnum, RecordType) Shape(DialogueTrigger t) => t switch
+    private static (DialogTopic.SubtypeEnum Subtype, RecordType Code) Shape(DialogueTrigger t) => t switch
     {
-        DialogueTrigger.Hello => (DialogTopic.CategoryEnum.Misc, DialogTopic.SubtypeEnum.Hello, RecordTypes.HELO),
-        DialogueTrigger.Goodbye => (DialogTopic.CategoryEnum.Misc, DialogTopic.SubtypeEnum.Goodbye, RecordTypes.GBYE),
-        DialogueTrigger.Idle => (DialogTopic.CategoryEnum.Misc, DialogTopic.SubtypeEnum.Idle, RecordTypes.IDLE),
-        DialogueTrigger.EnteringCombat => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.NormalToCombat, RecordTypes.NOTC),
-        DialogueTrigger.LeavingCombat => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.CombatToNormal, RecordTypes.COTN),
-        DialogueTrigger.Taunt => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.Taunt, RecordTypes.TAUT),
-        DialogueTrigger.Attack => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.Attack, RecordTypes.ATCK),
-        DialogueTrigger.PowerAttack => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.PowerAttack, RecordTypes.POAT),
-        DialogueTrigger.Block => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.Block, RecordTypes.BLOC),
-        DialogueTrigger.Hurt => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.Hit, RecordTypes.HIT),
-        DialogueTrigger.Bleedout => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.Bleedout, RecordTypes.BLED),
-        DialogueTrigger.Death => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.Death, RecordTypes.DETH),
-        DialogueTrigger.Flee => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.Flee, RecordTypes.FLEE),
-        DialogueTrigger.Bash => (DialogTopic.CategoryEnum.Combat, DialogTopic.SubtypeEnum.Bash, RecordTypes.BASH),
-        DialogueTrigger.NormalToAlert => (DialogTopic.CategoryEnum.Detection, DialogTopic.SubtypeEnum.NormalToAlert, RecordTypes.NOTA),
-        DialogueTrigger.AlertIdle => (DialogTopic.CategoryEnum.Detection, DialogTopic.SubtypeEnum.AlertIdle, RecordTypes.ALIL),
-        DialogueTrigger.AlertToCombat => (DialogTopic.CategoryEnum.Detection, DialogTopic.SubtypeEnum.AlertToCombat, RecordTypes.ALTC),
-        DialogueTrigger.AlertToNormal => (DialogTopic.CategoryEnum.Detection, DialogTopic.SubtypeEnum.AlertToNormal, RecordTypes.ALTN),
-        DialogueTrigger.LostIdle => (DialogTopic.CategoryEnum.Detection, DialogTopic.SubtypeEnum.LostIdle, RecordTypes.LOIL),
-        DialogueTrigger.CombatToLost => (DialogTopic.CategoryEnum.Detection, DialogTopic.SubtypeEnum.CombatToLost, RecordTypes.COLO),
-        DialogueTrigger.LostToCombat => (DialogTopic.CategoryEnum.Detection, DialogTopic.SubtypeEnum.LostToCombat, RecordTypes.LOTC),
-        DialogueTrigger.LostToNormal => (DialogTopic.CategoryEnum.Detection, DialogTopic.SubtypeEnum.LostToNormal, RecordTypes.LOTN),
-        DialogueTrigger.DetectFriendDie => (DialogTopic.CategoryEnum.Detection, DialogTopic.SubtypeEnum.DetectFriendDie, RecordTypes.DFDA),
-        DialogueTrigger.ObserveCombat => (DialogTopic.CategoryEnum.Misc, DialogTopic.SubtypeEnum.ObserveCombat, RecordTypes.OBCO),
-        DialogueTrigger.NoticeCorpse => (DialogTopic.CategoryEnum.Misc, DialogTopic.SubtypeEnum.NoticeCorpse, RecordTypes.NOTI),
-        DialogueTrigger.PlayerShout => (DialogTopic.CategoryEnum.Misc, DialogTopic.SubtypeEnum.PlayerShout, RecordTypes.PCSH),
-        DialogueTrigger.PlayerInIronSights => (DialogTopic.CategoryEnum.Misc, DialogTopic.SubtypeEnum.PlayerInIronSights, RecordTypes.PIRN),
-        _ => (DialogTopic.CategoryEnum.Topic, DialogTopic.SubtypeEnum.Custom, RecordTypes.CUST),
+        DialogueTrigger.Hello => (DialogTopic.SubtypeEnum.Hello, RecordTypes.HELO),
+        DialogueTrigger.Goodbye => (DialogTopic.SubtypeEnum.Goodbye, RecordTypes.GBYE),
+        DialogueTrigger.Idle => (DialogTopic.SubtypeEnum.Idle, RecordTypes.IDLE),
+        DialogueTrigger.EnteringCombat => (DialogTopic.SubtypeEnum.NormalToCombat, RecordTypes.NOTC),
+        DialogueTrigger.LeavingCombat => (DialogTopic.SubtypeEnum.CombatToNormal, RecordTypes.COTN),
+        DialogueTrigger.Taunt => (DialogTopic.SubtypeEnum.Taunt, RecordTypes.TAUT),
+        DialogueTrigger.Attack => (DialogTopic.SubtypeEnum.Attack, RecordTypes.ATCK),
+        DialogueTrigger.PowerAttack => (DialogTopic.SubtypeEnum.PowerAttack, RecordTypes.POAT),
+        DialogueTrigger.Block => (DialogTopic.SubtypeEnum.Block, RecordTypes.BLOC),
+        DialogueTrigger.Hurt => (DialogTopic.SubtypeEnum.Hit, RecordTypes.HIT),
+        DialogueTrigger.Bleedout => (DialogTopic.SubtypeEnum.Bleedout, RecordTypes.BLED),
+        DialogueTrigger.Death => (DialogTopic.SubtypeEnum.Death, RecordTypes.DETH),
+        DialogueTrigger.Flee => (DialogTopic.SubtypeEnum.Flee, RecordTypes.FLEE),
+        DialogueTrigger.Bash => (DialogTopic.SubtypeEnum.Bash, RecordTypes.BASH),
+        DialogueTrigger.NormalToAlert => (DialogTopic.SubtypeEnum.NormalToAlert, RecordTypes.NOTA),
+        DialogueTrigger.AlertIdle => (DialogTopic.SubtypeEnum.AlertIdle, RecordTypes.ALIL),
+        DialogueTrigger.AlertToCombat => (DialogTopic.SubtypeEnum.AlertToCombat, RecordTypes.ALTC),
+        DialogueTrigger.AlertToNormal => (DialogTopic.SubtypeEnum.AlertToNormal, RecordTypes.ALTN),
+        DialogueTrigger.LostIdle => (DialogTopic.SubtypeEnum.LostIdle, RecordTypes.LOIL),
+        DialogueTrigger.CombatToLost => (DialogTopic.SubtypeEnum.CombatToLost, RecordTypes.COLO),
+        DialogueTrigger.LostToCombat => (DialogTopic.SubtypeEnum.LostToCombat, RecordTypes.LOTC),
+        DialogueTrigger.LostToNormal => (DialogTopic.SubtypeEnum.LostToNormal, RecordTypes.LOTN),
+        DialogueTrigger.DetectFriendDie => (DialogTopic.SubtypeEnum.DetectFriendDie, RecordTypes.DFDA),
+        DialogueTrigger.ObserveCombat => (DialogTopic.SubtypeEnum.ObserveCombat, RecordTypes.OBCO),
+        DialogueTrigger.NoticeCorpse => (DialogTopic.SubtypeEnum.NoticeCorpse, RecordTypes.NOTI),
+        DialogueTrigger.PlayerShout => (DialogTopic.SubtypeEnum.PlayerShout, RecordTypes.PCSH),
+        DialogueTrigger.PlayerInIronSights => (DialogTopic.SubtypeEnum.PlayerInIronSights, RecordTypes.PIRN),
+        _ => (DialogTopic.SubtypeEnum.Custom, RecordTypes.CUST),
     };
 
     /// <summary>The four-character subtype code written for a trigger (what the engine reads).</summary>
-    public static string SubtypeCode(DialogueTrigger trigger) => Shape(trigger).Item3.Type;
+    public static string SubtypeCode(DialogueTrigger trigger) => Shape(trigger).Code.Type;
 
     /// <summary>
     /// Random lets the engine pick between alternative lines instead of always using the first.

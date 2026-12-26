@@ -1,5 +1,11 @@
 # CHANGELOG — FollowerForge
 
+## [4.1.1] - 2026-12-25 - combat lines carry the category Skyrim uses
+- **Entering-combat and leaving-combat lines get the right topic category.** They were written as Combat; Skyrim.esm files both under Detection. The game picks lines by their four-character code, which was right before, so lines of followers you already built keep working. Rebuild a follower if you want the corrected record.
+- **Mutagen 0.54.4 -> 0.55.0**, the library that reads and writes plugins. It now writes the category and the code from the subtype. For four pinned older profiles the plugin is the same byte for byte, except for that one category byte.
+- **Avalonia 12.2.1 -> 12.2.2** (the window).
+- Tests: 926 -> 931; five compare the written bytes with what Skyrim.esm stores.
+
 ## [4.1.0] - 2026-12-22 - a command line that explains the profile
 - **`fforge schema` says what every property does.** Descriptions, value ranges and the meaning of each choice (when a line trigger fires, what each output strategy copies) come from the code itself, so an agent or a script author no longer has to guess or read a separate guide. The profile format is unchanged.
 - **`fforge capabilities --json` is short now** (8 KB instead of 48): each command with its usage. `--full` gives the old listing with every option, example and exit code; `fforge help NAME --json` gives one command. Scripts that read `options` from the listing need `--full`.

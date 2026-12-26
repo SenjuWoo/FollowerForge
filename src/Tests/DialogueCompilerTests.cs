@@ -74,7 +74,6 @@ public sealed class DialogueCompilerTests
         Assert.Equal(
             [DialogTopic.SubtypeEnum.Hello, DialogTopic.SubtypeEnum.Goodbye, DialogTopic.SubtypeEnum.Idle],
             subtypes);
-        Assert.All(result.Mod.DialogTopics, t => Assert.Equal(DialogTopic.CategoryEnum.Misc, t.Category));
     }
 
     [Fact]

@@ -4,7 +4,6 @@ Open rows only. Finished work: `CHANGELOG.txt`, `DECISIONS.md`, tags and Git.
 
 | Row | Status | Who | Done when |
 |---|---|---|---|
-| Release 4.1.0 (`STATE.md`, Release) | pending | agent | GitHub Latest is v4.1.0 and the downloaded CLI's `doctor --json` exits 0 |
 | Nexus upload with every changelog the page skipped; answer the 193-places comment (`docs/nexus/`) | pending | owner | Page shows the current version |
 | Look at a follower built from a RaceMenu head in game | pending | owner, in game | Lists in `docs/STATUS.md`, "Not claimed", get answers |
 | Issue 2 (displaced hair): Faster HDT-SMP repair confirmed in game | waiting on the reporter | - | Issue closed |

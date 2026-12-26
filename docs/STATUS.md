@@ -1,12 +1,14 @@
 # What is verified, and what is not
 
-This page holds the detailed status that used to live in the README. It describes the 4.1.0 source
+This page holds the detailed status that used to live in the README. It describes the 4.1.1 source
 tree: the repository root (`src/`, `tools/`, `docs/`) is the one source tree, and
 Git tags are the rollback. The evidence for
 each line is in `CHANGELOG.txt` and the Git tags.
 
 ## Release status
 
+- **4.1.1** follows 4.1.0 (released 2026-12-22): Mutagen 0.55.0; entering-combat and leaving-combat topics are
+  written with the Detection category, as in Skyrim.esm.
 - **4.1.0** follows 4.0.3 (released 2026-12-18): command-line work only; the plugins it writes do not change.
 - **4.0.3** follows 4.0.2 (released 2026-12-14) and updates the runtime libraries
   System.Drawing.Common and Microsoft.Data.Sqlite to 11.0.1; no behaviour change.
@@ -20,7 +22,7 @@ each line is in `CHANGELOG.txt` and the Git tags.
 ## Verified in this tree
 
 - The repository root is the single source tree; `tools/Verify.ps1` is the one gate (build, tests, command-line smoke test, docs in step, privacy scan)
-- 926 Release tests pass on the 4.1.0 tree, with 0 build warnings; CI runs the same suite on every push
+- 931 Release tests pass on the 4.1.1 tree, with 0 build warnings; CI runs the same suite on every push
 - MO2 read path: with a vanilla-only MO2 profile (Skyrim.esm and the DLCs) the location library indexes 1,080 places (644 interior, 436 map markers, including The Bannered Mare) instead of 0; `LoadOrderBuilder`, `CellSourceResolver`, `RecordResolver` and `VoiceCoverageScanner` open plugins from their resolved real path; a profile whose `loadorder.txt` omits the base masters still gets them; `Mo2PathResolver.ResolvePlugins` picks the highest-priority mod then Data
 - Tint layers: on a real load order a follower with a preset appearance got TintLayers index 24 for RaceMenu slot 0 and index 28 for slot 3 (read back from the written plugin), and QNAM (TextureLighting) carried the skin tone's RGB with alpha 0
 - Hair tint: the written head mesh stores the preset's HairColor RGB doubled (clamped at 1.0), matching the 2x value measured on loose vanilla heads

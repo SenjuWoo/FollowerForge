@@ -59,8 +59,8 @@ value listed:
 | Goodbye | GBYE | Misc | 78 |
 | Idle | IDLE | Misc | 94 |
 | PlayerTopic | CUST | Topic | Custom (not re-counted) |
-| EnteringCombat | NOTC | Combat | 59 |
-| LeavingCombat | COTN | Combat | 61 |
+| EnteringCombat | NOTC | Detection | 59 |
+| LeavingCombat | COTN | Detection | 61 |
 | Taunt | TAUT | Combat | 36 |
 | Attack | ATCK | Combat | 26 |
 | PowerAttack | POAT | Combat | 27 |
@@ -68,6 +68,9 @@ value listed:
 | Hurt | HIT_ | Combat | 29 |
 | Bleedout | BLED | Combat | 31 |
 | Death | DETH | Combat | 33 |
+
+Until 4.1.0, NOTC and COTN were written with category Combat (3). Skyrim.esm stores Detection (5) in
+all 40 of its topics with these codes, and Mutagen 0.55 writes Detection, so 4.1.1 does too.
 
 ## Commentary topics
 

@@ -132,6 +132,6 @@ public sealed class LineContextTests
             Prompt = trigger == DialogueTrigger.PlayerTopic ? "Talk." : null,
         });
 
-        Assert.Equal(expected, result.Mod.DialogTopics.First().SubtypeName.Type);
+        Assert.Equal(DialogTopic.SubtypeFromMarker(new RecordType(expected)), result.Mod.DialogTopics.First().Subtype);
     }
 }

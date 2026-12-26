@@ -14,7 +14,7 @@
       "id": "mutagen",
       "kind": "manual",
       "source": "Mutagen.Bethesda.Skyrim (NuGet)",
-      "tested": "0.54.4",
+      "tested": "0.55.0",
       "adopt": "src/SkyrimRecords/FollowerForge.SkyrimRecords.csproj",
       "note": "Reads and writes plugins. Dependabot proposes updates; the byte-identical build tests decide."
     },
@@ -30,7 +30,7 @@
       "id": "avalonia",
       "kind": "manual",
       "source": "Avalonia (NuGet)",
-      "tested": "12.2.1",
+      "tested": "12.2.2",
       "adopt": "src/Ui/FollowerForge.Ui.csproj",
       "note": "The window. Review it with tools/UiScreenshots after an update."
     },
