@@ -5,7 +5,7 @@ tasks are finished; this file says whether the result is good. Re-assess after
 every release or any change that touches what is scored here.
 
 Version: 4.1.1
-Commit: 042f57d023c8
+Commit: 64fafb33ceb9
 Date: 2026-12-25
 Assessor: owner session; scores from the full gate, the plugin bytes compared with 4.1.0 and with Skyrim.esm, and the recorded 4.0.x and 4.1.0 checks
 Verdict: usable-with-gaps
