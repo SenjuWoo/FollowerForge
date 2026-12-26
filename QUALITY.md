@@ -18,7 +18,7 @@ Bar: a hand-made standalone follower from a Nexus author (Creation Kit plus Race
 | Agent and script surface | 4 | run: doctor, capabilities (under 8 KB), index, character new, validate, build --zip, search, faces, two wrong calls (exit 2 with the right call in the error); cmd: schema describes the profile, pinned by a test |
 | Mod-manager support | 3 | run: Vortex on a real install; MO2 only on a vanilla profile (recorded at 4.0.2) |
 | Window | 3 | run (4.0.1): rendered and driven headlessly, not clicked by a person; not re-checked for 4.1.x (Avalonia 12.2.2) |
-| Packaging | 4 | run (4.0.3): downloaded asset hash equal, doctor exit 0 from the extracted zip; 4.1.1 is not packaged yet |
+| Packaging | 4 | run (4.1.1): downloaded asset hash equal, doctor exit 0 from the extracted zip |
 
 Scores: 1 broken, 2 works in part, 3 works with clear gaps, 4 good with small
 gaps, 5 matches the bar. A 4 or 5 needs evidence from running, seeing or
@@ -30,7 +30,7 @@ than the lowest score allows.
 - MO2 has never been checked on a large modded profile.
 
 ## Not checked
-- The 4.1.1 release zip, the window after this change, anything in game.
+- The window after this change, anything in game.
 
 ## Next to raise the score
 - One follower from a RaceMenu head, recruited in game (PLAN).

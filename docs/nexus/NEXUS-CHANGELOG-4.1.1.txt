@@ -1,0 +1,4 @@
+4.1.1
+
+- Entering-combat and leaving-combat lines are stored under the topic category Skyrim itself uses (Detection instead of Combat). Followers you already built keep working; rebuild one if you want the corrected record.
+- Updated the bundled Mutagen (0.55.0) and Avalonia (12.2.2) libraries.

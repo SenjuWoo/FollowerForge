@@ -1,0 +1,7 @@
+4.1.0
+
+- Command line: fforge schema explains every property of a follower profile, its value ranges and what each choice means.
+- fforge capabilities --json is short now; add --full for every option.
+- fforge batch reports misspelt property names and names the file a problem is in.
+- fforge faces says why the list is empty and how to export a head.
+- The followers it builds are the same as in 4.0.3.

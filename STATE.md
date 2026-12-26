@@ -1,7 +1,8 @@
 # FollowerForge state
 
-- **In the tree:** 4.1.1 (release candidate): Mutagen 0.55.0, Avalonia 12.2.2, combat topics in the Detection category.
-- **Released:** 4.1.0, tag `v4.1.0`, GitHub Latest, 2026-12-22. Rollback: `v4.0.3`.
+- **Released:** 4.1.1, tag `v4.1.1` (c81880d9), GitHub Latest, 2026-12-25; zip SHA-256
+  `9790b92a93a337c4c7d54269889d30dc9ab06aa81229a9574d82a77be0edca7d`, 100,782,451 bytes. Rollback: `v4.1.0`.
+- **4.1.1:** Mutagen 0.55.0, Avalonia 12.2.2, combat topics in the Detection category.
 - **Nexus:** not updated for 4.x by any record here; the owner uploads (`docs/nexus/NEXUS-RELEASE.md`).
 - **Not proven in game:** nothing since 4.0.0 (`docs/STATUS.md`, "Not claimed").
 
